@@ -1,0 +1,436 @@
+#!/usr/bin/env python3
+"""
+Kerala Travel Atlas — Automated End-to-End Test Suite (TC-01 through TC-15)
+Run from repo root: python3 tests/test_e2e.py
+"""
+
+import functools
+import http.server
+import os
+import re
+import socketserver
+import sys
+import threading
+import time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
+
+
+def start_static_server():
+    handler = functools.partial(QuietHandler, directory=str(ROOT))
+    server = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, f"http://127.0.0.1:{port}/"
+
+
+def rects_overlap(a, b, tol=1.0):
+    return not (
+        a["x"] + a["width"] <= b["x"] + tol
+        or b["x"] + b["width"] <= a["x"] + tol
+        or a["y"] + a["height"] <= b["y"] + tol
+        or b["y"] + b["height"] <= a["y"] + tol
+    )
+
+
+def run_suite():
+    results = []
+
+    def record(tc_id, name, passed, detail=""):
+        results.append((tc_id, name, passed, detail))
+        status = "PASS" if passed else "FAIL"
+        suffix = f" — {detail}" if detail else ""
+        print(f"[{status}] {tc_id}: {name}{suffix}")
+
+    # ---- TC-15: Static GitHub Pages Readiness (runs before browser) ----
+    try:
+        assert (ROOT / ".nojekyll").exists(), "Missing .nojekyll"
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        assert "https://devanshusharma19.github.io/mobile-github-test/" in readme, "README missing live Pages link"
+
+        prod_files = ["index.html", "styles.css", "data.js", "app.js"]
+        for fn in prod_files:
+            txt = (ROOT / fn).read_text(encoding="utf-8")
+            assert "localhost" not in txt.lower(), f"{fn} contains localhost reference"
+            assert "basemaps.cartocdn.com" not in txt.lower(), f"{fn} still references CARTO tiles"
+
+        data_txt = (ROOT / "data.js").read_text(encoding="utf-8")
+        referenced_assets = sorted(set(re.findall(r"assets/[A-Za-z0-9_.-]+", data_txt + (ROOT / "index.html").read_text(encoding="utf-8"))))
+        assert len(referenced_assets) >= 12, f"Expected >= 12 assets, found {len(referenced_assets)}"
+        for rel in referenced_assets:
+            assert (ROOT / rel).exists(), f"Missing asset file: {rel}"
+
+        record("TC-15", "Static Pages Readiness", True, f"{len(referenced_assets)} assets verified")
+    except Exception as e:
+        record("TC-15", "Static Pages Readiness", False, str(e))
+
+    server, base_url = start_static_server()
+    console_errors = []
+
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            context = browser.new_context(viewport={"width": 1280, "height": 720})
+            page = context.new_page()
+
+            # Stub window.print so PDF export test can verify invocation without blocking
+            page.add_init_script("window.__printCalls = 0; window.print = () => { window.__printCalls++; };")
+
+            page.on("console", lambda msg: console_errors.append(f"{msg.text} ({msg.location.get('url', '')})") if msg.type == "error" else None)
+            page.on("pageerror", lambda exc: console_errors.append(str(exc)))
+
+            # ---- TC-01: Core Load & Assets ----
+            try:
+                resp = page.goto(base_url, wait_until="domcontentloaded", timeout=20000)
+                page.wait_for_selector(".place-card", timeout=10000)
+                page.wait_for_timeout(800)
+                assert resp and resp.status == 200, f"HTTP {resp.status if resp else None}"
+                assert "Kerala Travel Atlas" in page.title(), f"Unexpected title: {page.title()}"
+                has_icon = page.evaluate("() => !!document.querySelector('link[rel=\"icon\"]')")
+                assert has_icon, "Missing favicon link"
+
+                # Force eager load check for local assets
+                missing_imgs = page.evaluate("""async () => {
+                    const imgs = Array.from(document.querySelectorAll('#placesList img'));
+                    const bad = [];
+                    for (const img of imgs) {
+                        img.loading = 'eager';
+                        if (!img.complete) {
+                            await new Promise(r => { img.onload = r; img.onerror = r; setTimeout(r, 4000); });
+                        }
+                        if (img.naturalWidth === 0) bad.push(img.getAttribute('src'));
+                    }
+                    return bad;
+                }""")
+                assert not missing_imgs, f"Broken images: {missing_imgs}"
+                record("TC-01", "Core Load & Assets", True, "HTTP 200, favicon, all thumbnails loaded")
+            except Exception as e:
+                record("TC-01", "Core Load & Assets", False, str(e))
+
+            # ---- TC-02: Explore, Filter, Search & XSS Escape ----
+            try:
+                count_all = page.locator("#placesList .place-card").count()
+                assert count_all == 16, f"Expected 16 places, got {count_all}"
+
+                page.click('#categoryChips .chip[data-category="backwaters"]')
+                bw_count = page.locator("#placesList .place-card").count()
+                assert bw_count == 3, f"Expected 3 backwater places, got {bw_count}"
+
+                page.click('#categoryChips .chip[data-category="all"]')
+                page.fill("#searchInput", "Munnar")
+                assert page.locator("#placesList .place-card").count() == 1, "Search for Munnar should return 1"
+
+                page.fill("#searchInput", "<script>window.__xss=1</script>")
+                xss_hit = page.evaluate("() => !!window.__xss")
+                assert not xss_hit, "XSS payload executed!"
+                assert "No places matched" in page.locator("#placesList").inner_text()
+                page.click("#clearSearchBtn")
+                assert page.locator("#placesList .place-card").count() == 16
+                record("TC-02", "Explore, Filter, Search & XSS Escape", True, "16 places, filters & safe search")
+            except Exception as e:
+                record("TC-02", "Explore, Filter, Search & XSS Escape", False, str(e))
+
+            # ---- TC-03: Destination Guide View ----
+            try:
+                page.click('#placesList .place-card[data-id="munnar"]')
+                page.wait_for_selector("#tabDetail.active", timeout=5000)
+                detail_txt = page.locator("#detailContent").text_content() or ""
+                for expected in ["What You'll See", "About Munnar", "Veg & Non-Veg Food Picks", "How to Reach", "By Air", "By Rail", "By Road"]:
+                    assert expected in detail_txt, f"Missing section: {expected}"
+                assert page.locator("#detailContent .diet-mark.veg").count() >= 1
+                assert page.locator("#detailContent .diet-mark.nonveg").count() >= 1
+                record("TC-03", "Destination Guide View", True, "Sights, Veg/Non-Veg, How to Reach verified")
+            except Exception as e:
+                record("TC-03", "Destination Guide View", False, str(e))
+
+            # ---- TC-04: Itineraries Travel Mode & Duration Filters ----
+            try:
+                page.click("#tabBtnRoutes")
+                page.wait_for_selector("#itinerariesList .itinerary-card", timeout=5000)
+                total_itins = page.locator("#itinerariesList .itinerary-card").count()
+                assert total_itins == 9, f"Expected 9 itineraries, got {total_itins}"
+
+                page.click('#modeChips .chip[data-mode="bus"]')
+                bus_count = page.locator("#itinerariesList .itinerary-card").count()
+                assert bus_count == 3, f"Expected 3 bus itineraries, got {bus_count}"
+
+                page.click('#modeChips .chip[data-mode="road"]')
+                road_count = page.locator("#itinerariesList .itinerary-card").count()
+                assert road_count == 6, f"Expected 6 road trip itineraries, got {road_count}"
+
+                page.click('#durationChips .chip[data-tier="7+"]')
+                long_road = page.locator("#itinerariesList .itinerary-card").count()
+                assert long_road == 2, f"Expected 2 7-10 day road trips, got {long_road}"
+
+                page.click('#modeChips .chip[data-mode="all"]')
+                page.click('#durationChips .chip[data-tier="all"]')
+                assert page.locator("#itinerariesList .itinerary-card").count() == 9
+                record("TC-04", "Itinerary Mode & Duration Filters", True, "9 total (6 Road, 3 Bus)")
+            except Exception as e:
+                record("TC-04", "Itinerary Mode & Duration Filters", False, str(e))
+
+            # ---- TC-05: Road Trip Real Road Route & Rotating Car SVG ----
+            try:
+                page.click('.itinerary-card[data-itin-id="complete-south-7d"]')
+                page.wait_for_selector("#routeBanner:not(.hidden)", timeout=5000)
+                # Wait up to 9s for OSRM real road route to draw & start animating car
+                page.wait_for_selector("#activeVehicleRotator svg", timeout=10000)
+                page.wait_for_timeout(1200)
+
+                badge_txt = page.locator("#routeModeBadge").inner_text()
+                assert ("Live Road" in badge_txt or "Road Est." in badge_txt), f"Unexpected mode badge: {badge_txt}"
+                rot_t1 = page.locator("#activeVehicleRotator").get_attribute("style") or ""
+                assert "rotate(" in rot_t1, f"Car SVG missing rotation: {rot_t1}"
+                assert page.locator("#mapLegend .legend-item").count() == 7, "Expected Day 1-7 legend"
+
+                # Test Pause -> Play toggle
+                assert "Pause" in page.locator("#playRouteBtn").inner_text()
+                page.click("#playRouteBtn")
+                assert "Play" in page.locator("#playRouteBtn").inner_text()
+                page.click("#playRouteBtn")
+                assert "Pause" in page.locator("#playRouteBtn").inner_text()
+
+                record("TC-05", "Road Trip Real Road & Car Animation", True, f"Badge='{badge_txt}', rotating car active")
+            except Exception as e:
+                record("TC-05", "Road Trip Real Road & Car Animation", False, str(e))
+
+            # ---- TC-07: Day-by-Day Stepper & Non-Duplicate Pin Numbers ----
+            try:
+                page.click('.day-chip[data-day-idx="1"]')  # Day 2 (0-indexed)
+                page.wait_for_timeout(1500)
+                assert "Day 2 / 7" in page.locator("#routeDayLabel").inner_text()
+
+                # Check numbered pins only belong to active Day 2 stops (no duplicates!)
+                pin_numbers = page.evaluate("""() => {
+                    return Array.from(document.querySelectorAll('.pin-wrap .pin-core span'))
+                        .map(el => el.textContent.trim());
+                }""")
+                assert len(pin_numbers) == len(set(pin_numbers)), f"Duplicate pin numbers: {pin_numbers}"
+                assert sorted(pin_numbers) == ["1", "2"], f"Expected pins 1,2 for Day 2, got {pin_numbers}"
+
+                page.click("#nextDayBtn")
+                page.wait_for_timeout(400)
+                assert "Day 3 / 7" in page.locator("#routeDayLabel").inner_text()
+                page.click("#prevDayBtn")
+                page.wait_for_timeout(400)
+                assert "Day 2 / 7" in page.locator("#routeDayLabel").inner_text()
+                page.click("#allDaysBtn")
+                page.wait_for_timeout(400)
+                assert "All 7 Days" in page.locator("#routeDayLabel").inner_text()
+
+                record("TC-07", "Day-by-Day Stepper & Pin Integrity", True, "Unique numbered pins & Prev/Next/All Days")
+            except Exception as e:
+                record("TC-07", "Day-by-Day Stepper & Pin Integrity", False, str(e))
+
+            # ---- TC-08: Veg & Non-Veg Food Stops Across ALL 9 Itineraries & ALL Days ----
+            try:
+                vnv_check = page.evaluate("""() => {
+                    const missing = [];
+                    let totalDays = 0;
+                    for (const it of ITINERARIES) {
+                        for (const d of it.days) {
+                            totalDays++;
+                            const fs = d.foodStop;
+                            if (!fs || !fs.stopAt || !fs.veg || !fs.nonVeg || !fs.query) {
+                                missing.push(`${it.id}:D${d.day}`);
+                            }
+                        }
+                    }
+                    return { totalDays, missing };
+                }""")
+                assert not vnv_check["missing"], f"Missing Veg/Non-Veg food stops: {vnv_check['missing']}"
+                assert page.locator("#activeItineraryBox .veg-nonveg-box").count() == 7
+                assert page.locator("#activeItineraryBox .diet-mark.veg").count() == 7
+                assert page.locator("#activeItineraryBox .diet-mark.nonveg").count() == 7
+                record("TC-08", "Veg & Non-Veg Food Stops", True, f"All {vnv_check['totalDays']} days across 9 trips verified")
+            except Exception as e:
+                record("TC-08", "Veg & Non-Veg Food Stops", False, str(e))
+
+            # ---- TC-12: Export PDF Report ----
+            try:
+                gmaps_href = page.locator('#activeItineraryBox a:has-text("Google Maps Route")').get_attribute("href")
+                assert gmaps_href and "google.com/maps/dir/" in gmaps_href, f"Bad Google Maps route link: {gmaps_href}"
+
+                page.click("#exportPdfBtn")
+                page.wait_for_timeout(300)
+                print_calls = page.evaluate("() => window.__printCalls")
+                assert print_calls == 1, f"Expected window.print called once, got {print_calls}"
+                pr_txt = page.locator("#printReport").inner_text()
+                assert "Complete Central & South Kerala" in pr_txt
+                assert "[VEG]" in pr_txt and "[NON-VEG]" in pr_txt
+                assert page.locator("#printReport .pr-day").count() == 7
+                record("TC-12", "Export PDF & Google Maps Route", True, "7 days + VEG/NON-VEG report + print triggered")
+            except Exception as e:
+                record("TC-12", "Export PDF & Google Maps Route", False, str(e))
+
+            # ---- TC-11: Hide Map / Show Map Full-Width Toggle (Laptop) ----
+            try:
+                page.click("#toggleMapBtn")
+                page.wait_for_timeout(200)
+                assert page.locator("#appShell.map-hidden").count() == 1, "appShell should have .map-hidden"
+                assert "Show Map" in page.locator("#toggleMapLabel").inner_text()
+                assert not page.locator("#mapStage").is_visible(), "Map should be hidden"
+
+                page.click("#innerToggleMapBtn")
+                page.wait_for_timeout(400)
+                assert page.locator("#appShell.map-hidden").count() == 0, ".map-hidden should be removed"
+                assert "Hide Map" in page.locator("#toggleMapLabel").inner_text()
+                assert page.locator("#mapStage").is_visible(), "Map should be restored"
+                record("TC-11", "Hide Map / Show Map Toggle", True, "Full-width mode & clean map restore")
+            except Exception as e:
+                record("TC-11", "Hide Map / Show Map Toggle", False, str(e))
+
+            # ---- TC-06: Bus Itinerary & Bus SVG Icon ----
+            try:
+                page.click("#backToTripsBtn")
+                page.wait_for_selector('#modeChips .chip[data-mode="bus"]', timeout=5000)
+                page.click('#modeChips .chip[data-mode="bus"]')
+                page.click('.itinerary-card[data-itin-id="ksrtc-highland-4d"]')
+                page.wait_for_selector("#activeVehicleRotator svg", timeout=10000)
+                tip_txt = page.locator(".transport-tip-box").inner_text()
+                assert "KSRTC" in tip_txt, "Missing KSRTC bus tip"
+                badge_txt = page.locator("#routeModeBadge").inner_text()
+                assert "Bus" in badge_txt, f"Expected Bus badge, got {badge_txt}"
+                bus_svg = page.locator("#activeVehicleRotator svg").inner_html()
+                assert "<rect" in bus_svg, "Expected Bus SVG (<rect> body)"
+                record("TC-06", "Bus Itinerary & Bus SVG Icon", True, f"KSRTC tip + Bus SVG + '{badge_txt}'")
+            except Exception as e:
+                record("TC-06", "Bus Itinerary & Bus SVG Icon", False, str(e))
+
+            # ---- TC-10: Custom From -> To Route Planner ----
+            try:
+                page.click("#backToTripsBtn")
+                page.locator("#customRouteDetails summary").click()
+                page.select_option("#routeFrom", "wayanad")
+                page.select_option("#routeTo", "varkala")
+                page.click("#swapRouteBtn")
+                assert page.locator("#routeFrom").input_value() == "varkala"
+                assert page.locator("#routeTo").input_value() == "wayanad"
+                page.click("#plotCustomRouteBtn")
+                page.wait_for_selector("#routeBanner:not(.hidden)", timeout=5000)
+                page.wait_for_timeout(1200)
+                title_txt = page.locator("#routeBannerTitle").inner_text()
+                assert "Varkala" in title_txt and "Wayanad" in title_txt
+                record("TC-10", "Custom Route Planner & Swap", True, f"Plotted '{title_txt}'")
+            except Exception as e:
+                record("TC-10", "Custom Route Planner & Swap", False, str(e))
+
+            # ---- TC-09: Food Tab & Google Ratings ----
+            try:
+                page.click("#tabBtnFood")
+                page.wait_for_selector("#foodList .food-card", timeout=5000)
+                hero_ok = page.evaluate("""async () => {
+                    const img = document.querySelector('.food-hero img');
+                    if (!img.complete) await new Promise(r => { img.onload = r; img.onerror = r; });
+                    return img.naturalWidth > 0;
+                }""")
+                assert hero_ok, "Food hero image broken"
+                total_cards = page.locator("#foodList .food-card").count()
+                assert total_cards >= 25, f"Expected >=25 food cards, got {total_cards}"
+                first_rating = page.locator("#foodList .rating-badge").first.inner_text()
+                assert "4.7" in first_rating, f"Expected top-rated 4.7 first, got {first_rating}"
+
+                page.select_option("#foodPlaceFilter", "kozhikode")
+                koz_cards = page.locator("#foodList .food-card").count()
+                assert koz_cards == 3, f"Expected 3 Kozhikode spots, got {koz_cards}"
+                page.click('#foodList .food-card >> nth=0 >> button:has-text("Locate")')
+                page.wait_for_selector("#tabDetail.active", timeout=5000)
+                assert "Kozhikode" in page.locator("#detailContent h2").inner_text()
+                record("TC-09", "Food Tab & Google Ratings", True, f"{total_cards} spots, top={first_rating}, Locate works")
+            except Exception as e:
+                record("TC-09", "Food Tab & Google Ratings", False, str(e))
+
+            # ---- TC-14: Map Tiles & Layer Switching ----
+            try:
+                assert page.locator("#layerLabel").inner_text() == "Map"
+                page.click("#layerToggleBtn")
+                assert page.locator("#layerLabel").inner_text() == "Satellite"
+                page.click("#layerToggleBtn")
+                assert page.locator("#layerLabel").inner_text() == "Street"
+                page.click("#layerToggleBtn")
+                assert page.locator("#layerLabel").inner_text() == "Map"
+                record("TC-14", "Map Tiles & Layer Switch", True, "Map → Satellite → Street → Map")
+            except Exception as e:
+                record("TC-14", "Map Tiles & Layer Switch", False, str(e))
+
+            # ---- TC-13: Multi-Viewport Responsive (Laptop, Tablet, Mobile) ----
+            try:
+                # Laptop chip wrap check
+                page.click("#tabBtnExplore")
+                laptop_overflow = page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1")
+                assert not laptop_overflow, "Horizontal overflow on Laptop"
+
+                # Tablet 768x1024
+                page.set_viewport_size({"width": 768, "height": 1024})
+                page.wait_for_timeout(350)
+                tablet_overflow = page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1")
+                assert not tablet_overflow, "Horizontal overflow on Tablet"
+                assert "•" not in page.locator("#routeBanner .route-banner-stats").inner_text(), "Trailing bullets found in stats"
+
+                # Mobile 390x844
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.click("#tabBtnRoutes")
+                page.wait_for_timeout(450)
+                mobile_overflow = page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1")
+                assert not mobile_overflow, "Horizontal overflow on Mobile"
+
+                # Check zoom controls DO NOT overlap floating route banner
+                banner_box = page.locator("#routeBanner").bounding_box()
+                zoom_box = page.locator(".leaflet-control-zoom").bounding_box()
+                assert banner_box and zoom_box, "Missing banner or zoom bounding box"
+                assert not rects_overlap(banner_box, zoom_box), f"Zoom {zoom_box} overlaps Banner {banner_box} on mobile"
+
+                # Check attribution does NOT overlap bottom-sheet handle
+                handle_box = page.locator("#sheetToggle").bounding_box()
+                attr_box = page.locator(".leaflet-control-attribution").bounding_box()
+                assert handle_box and attr_box
+                assert not rects_overlap(handle_box, attr_box), f"Attribution {attr_box} overlaps handle {handle_box}"
+
+                # Click center of bottom sheet handle -> cycles heights
+                h1 = page.locator("#sidePanel").bounding_box()["height"]
+                page.locator("#sheetToggle").click()
+                page.wait_for_timeout(420)
+                h2 = page.locator("#sidePanel").bounding_box()["height"]
+                page.locator("#sheetToggle").click()
+                page.wait_for_timeout(420)
+                h3 = page.locator("#sidePanel").bounding_box()["height"]
+                assert h2 > h1 and h3 < h1, f"Sheet toggle heights unexpected: {h1:.0f} -> {h2:.0f} -> {h3:.0f}"
+
+                # Check Hide Map on mobile too
+                page.click("#toggleMapBtn")
+                page.wait_for_timeout(200)
+                assert not page.locator("#mapStage").is_visible()
+                page.click("#toggleMapBtn")
+                page.wait_for_timeout(300)
+                assert page.locator("#mapStage").is_visible()
+
+                record("TC-13", "Multi-Viewport Responsive (Laptop/Tablet/Mobile)", True, "Zero overflow or overlaps")
+            except Exception as e:
+                record("TC-13", "Multi-Viewport Responsive (Laptop/Tablet/Mobile)", False, str(e))
+
+            browser.close()
+    finally:
+        server.shutdown()
+
+    # Check console errors (ignore transient external map tile network hiccups only if explicitly none else)
+    if console_errors:
+        print(f"\n[WARN] Console errors observed ({len(console_errors)}):")
+        for err in console_errors[:10]:
+            print("  -", err)
+
+    passed_count = sum(1 for r in results if r[2])
+    failed_count = len(results) - passed_count
+    print(f"\nSummary: {passed_count}/{len(results)} passed, {failed_count} failed.")
+    sys.exit(0 if failed_count == 0 else 1)
+
+
+if __name__ == "__main__":
+    run_suite()

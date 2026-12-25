@@ -1,4 +1,4 @@
-// Kerala Travel Atlas — Destinations, Sights Gallery, Food Ratings & Day-by-Day Itineraries
+// Kerala Travel Atlas — Destinations, Food Ratings, Road & Bus Itineraries with Veg/Non-Veg Stops
 
 const CATEGORY_META = {
   all: { label: 'All Places', color: '#1b5e4a', short: 'All' },
@@ -10,18 +10,17 @@ const CATEGORY_META = {
   waterfall: { label: 'Waterfall', color: '#2b6cb0', short: 'Waterfalls' },
 };
 
-// Distinct colors for each day leg when visualizing a full multi-day itinerary
 const DAY_COLORS = [
-  '#c8923a', // Brass Gold
-  '#0d7377', // Backwater Teal
-  '#c46d3b', // Terracotta
-  '#2d6a4f', // Emerald
-  '#2b6cb0', // Arabian Blue
-  '#8c4a6e', // Spice Plum
-  '#5f7a2e', // Leaf Olive
-  '#b85d19', // Laterite Amber
-  '#1b5e4a', // Deep Forest
-  '#7c5e3c', // Cinnamon
+  '#c8923a',
+  '#0d7377',
+  '#c46d3b',
+  '#2d6a4f',
+  '#2b6cb0',
+  '#8c4a6e',
+  '#5f7a2e',
+  '#b85d19',
+  '#1b5e4a',
+  '#7c5e3c',
 ];
 
 const KERALA_PLACES = [
@@ -56,7 +55,7 @@ const KERALA_PLACES = [
       rail: 'Bekal Fort Station (BFR) — 2 km; Kasaragod (KGQ) — 16 km',
       road: 'Connected via NH 66; scenic 1.5 hr drive from Mangaluru or 2 hrs from Kannur.',
     },
-    localDishes: ['Kasaragod Neer Dosa & Chicken Curry', 'Kallumakkaya (Mussel) Fry', 'Malabar Pathiri', 'Fresh Tender Coconut'],
+    localDishes: ['Kasaragod Neer Dosa', 'Kallumakkaya (Mussel) Fry', 'Malabar Pathiri', 'Fresh Tender Coconut'],
     foodSpots: [
       {
         name: 'Taj Bekal Resort Dining (Backwater Cafe)',
@@ -109,7 +108,7 @@ const KERALA_PLACES = [
       rail: 'Kannur Railway Station (CAN) — 2 km from city center',
       road: 'Direct highway links via NH 66 from Kozhikode (90 km) and Kasaragod (85 km).',
     },
-    localDishes: ['Thalassery Dum Biryani', 'Kallumakkaya (Stuffed Mussels)', 'Unnakkaya', 'Kannur Banana-Leaf Fish Meals'],
+    localDishes: ['Thalassery Dum Biryani', 'Kallumakkaya (Stuffed Mussels)', 'Unnakkaya', 'Banana-Leaf Fish Meals'],
     foodSpots: [
       {
         name: "Hotel Odhen's",
@@ -277,7 +276,7 @@ const KERALA_PLACES = [
       rail: 'Chalakudy Railway Station (CKI) — ~30 km (1 hr)',
       road: 'Easy scenic drive from Kochi (70 km) or Thrissur (60 km) via Chalakudy forest highway.',
     },
-    localDishes: ['River-view Kappa & Fish Curry', 'Hot Pazhampori & Sulaimani Tea', 'Kerala Veg Meals', 'Roasted Corn by the Falls'],
+    localDishes: ['River-view Kappa & Fish Curry', 'Hot Pazhampori & Sulaimani Tea', 'Kerala Veg Meals', 'Roasted Corn'],
     foodSpots: [
       {
         name: 'Rainforest View & Chalakudy Highway Stops',
@@ -374,7 +373,7 @@ const KERALA_PLACES = [
       rail: 'Aluva (AWY) — ~110 km; Ernakulam (ERS) — ~125 km',
       road: 'Scenic uphill drive via NH 85 through Cheeyappara & Valara waterfalls from Kochi (130 km).',
     },
-    localDishes: ['Cardamom Masala Chai', 'Crispy Ghee Roast Dosa', 'Kerala Parotta & Beef/Veg Stew', 'Homemade Chocolate'],
+    localDishes: ['Cardamom Masala Chai', 'Crispy Ghee Roast Dosa', 'Kerala Parotta & Stew', 'Homemade Chocolate'],
     foodSpots: [
       {
         name: 'Tea Tales Cafe',
@@ -436,7 +435,7 @@ const KERALA_PLACES = [
       rail: 'Kottayam Railway Station (KTYM) — ~105 km (3 hrs)',
       road: 'Connected via Kumily on NH 183; scenic 3 hr mountain drive from Munnar (95 km).',
     },
-    localDishes: ['Cardamom-Infused Curries', 'Appam & Vegetable/Chicken Stew', 'Spiced Wild Honey', 'Farm-Fresh Banana Leaf Meals'],
+    localDishes: ['Cardamom-Infused Curries', 'Appam & Veg/Chicken Stew', 'Spiced Wild Honey', 'Banana Leaf Meals'],
     foodSpots: [
       {
         name: 'Spice Village (CGH Earth Dining)',
@@ -533,7 +532,7 @@ const KERALA_PLACES = [
       rail: 'Kottayam Railway Station (KTYM) — ~16 km (30 mins)',
       road: 'Easy 45-min drive from Alleppey (35 km) or 1.5 hrs south from Kochi (55 km).',
     },
-    localDishes: ['Karimeen Pollichathu (Pearl Spot)', 'Duck Mappas & Appam', 'Kuttanad Spicy Prawns', 'Fresh Coconut Payasam'],
+    localDishes: ['Karimeen Pollichathu', 'Duck Mappas & Appam', 'Kuttanad Spicy Prawns', 'Fresh Coconut Payasam'],
     foodSpots: [
       {
         name: 'Kumarakom Lake Resort Dining',
@@ -586,7 +585,7 @@ const KERALA_PLACES = [
       rail: 'Alappuzha Railway Station (ALLP) — 4 km from boat jetty',
       road: 'Straight coastal highway drive via NH 66 from Kochi (55 km) or Kollam (85 km).',
     },
-    localDishes: ['Karimeen Pollichathu (Banana Leaf Fish)', 'Alleppey Mango Fish Curry', 'Duck Roast & Palappam', 'Fresh Toddy-Shop Tapioca'],
+    localDishes: ['Karimeen Pollichathu', 'Alleppey Mango Fish Curry', 'Duck Roast & Palappam', 'Kappa & Spicy Chutney'],
     foodSpots: [
       {
         name: 'Halais Restaurant',
@@ -692,7 +691,7 @@ const KERALA_PLACES = [
       rail: 'Kollam Junction (QLN) — ~38 km; Varkala (VAK) — ~35 km',
       road: 'Located right off MC Road (SH 1) at Chadayamangalam; ~1 hr inland from Varkala.',
     },
-    localDishes: ['Kottarakkara-Style Unniyappam', 'Banana-Leaf Kerala Sadya', 'Sulaimani Spiced Black Tea', 'Masala Dosa'],
+    localDishes: ['Kottarakkara-Style Unniyappam', 'Banana-Leaf Kerala Sadya', 'Sulaimani Black Tea', 'Masala Dosa'],
     foodSpots: [
       {
         name: 'Chadayamangalam & MC Road Eateries',
@@ -884,59 +883,285 @@ const KERALA_PLACES = [
   },
 ];
 
-// 7 Rich Day-by-Day Kerala Itineraries across 3 to 10 Days
+// Reusable curated Veg & Non-Veg food stop suggestions keyed by destination
+const DAY_FOOD_STOPS = {
+  bekal: {
+    stopAt: 'Bekal Fort Rd / Pallikere',
+    veg: 'Neer dosa with coconut stew & banana-leaf veg thali',
+    nonVeg: 'Kallumakkaya (mussel) fry & Kasaragod fish curry meals',
+    query: 'best veg and non veg restaurants near Bekal Fort Kasaragod Kerala',
+  },
+  kannur: {
+    stopAt: "Hotel Odhen's / Barka, Kannur",
+    veg: 'Traditional Malabar sadya meals, puttu & kadala curry',
+    nonVeg: "Thalassery dum biryani & Odhen's fried kingfish/prawns",
+    query: "Hotel Odhen's Onden Road Kannur Kerala",
+  },
+  wayanad: {
+    stopAt: 'Wilton Hotel / Jubilee, Sulthan Bathery',
+    veg: 'Crispy masala dosa, Malabar parotta with veg kurma & coffee',
+    nonVeg: 'Wayanad bamboo biryani & pepper chicken roast',
+    query: 'Wilton Hotel & Restaurant Sulthan Bathery Wayanad Kerala',
+  },
+  kozhikode: {
+    stopAt: 'Paragon (1939) / SM Street, Kozhikode',
+    veg: 'Veg dum biryani, appam with veg stew & Kozhikodan halwa',
+    nonVeg: 'Legendary Paragon Malabar chicken/mutton biryani & fish mango curry',
+    query: 'Paragon Restaurant Kannur Road Kozhikode Kerala',
+  },
+  athirappilly: {
+    stopAt: 'Chalakudy Highway / Falls Viewpoint',
+    veg: 'Kerala banana-leaf veg meals, hot pazhampori & cardamom tea',
+    nonVeg: 'Kappa (tapioca) with spicy red fish curry & chicken roast',
+    query: 'restaurants near Athirappilly Waterfalls Chalakudy Kerala',
+  },
+  'fort-kochi': {
+    stopAt: 'Kashi Art Café / Paragon Kochi',
+    veg: 'Appam & coconut veg stew, avocado toast & chocolate cake',
+    nonVeg: 'Kochi fish molee, prawn roast & fresh harbor catch grill',
+    query: 'Kashi Art Cafe Burgher Street Fort Kochi Kerala',
+  },
+  munnar: {
+    stopAt: 'Saravana Bhavan / Tea Tales / Adimali Ghat Stop',
+    veg: 'Ghee roast dosa, idli sambar & fresh cardamom tea (Adimali stop)',
+    nonVeg: 'Kerala parotta with pepper chicken or spicy egg roast',
+    query: 'Saravana Bhavan MG Road Munnar Kerala',
+  },
+  thekkady: {
+    stopAt: 'Spice Village / Adithi Spice Garden, Kumily',
+    veg: 'Millet sadya, spiced veg curry & wild-honey ginger tea',
+    nonVeg: 'Homestyle cardamom chicken curry & Nadan fish fry',
+    query: 'Spice Village CGH Earth Thekkady Kumily Kerala',
+  },
+  vagamon: {
+    stopAt: 'Vagamon Town / Peermade Tea Stop',
+    veg: 'Steaming puttu, kadala curry & hot sulaimani tea with banana fry',
+    nonVeg: 'Estate-style duck roast / chicken fry with flaky parotta',
+    query: 'best restaurants cafes in Vagamon Kerala',
+  },
+  kumarakom: {
+    stopAt: 'Backwater Ripples / Kavanattinkara Junction',
+    veg: 'Travancore veg sadya, avial, thoran & warm ada payasam',
+    nonVeg: 'Karimeen pollichathu (pearl spot in banana leaf) & duck mappas',
+    query: 'Backwater Ripples Kumarakom Kerala',
+  },
+  alleppey: {
+    stopAt: 'Indian Coffee House / Halais, Alappuzha',
+    veg: 'Masala dosa, beetroot cutlets & traditional veg thali',
+    nonVeg: 'Alleppey mango fish curry, karimeen fry & Halais biryani',
+    query: 'Halais Restaurant CCSB Road Alappuzha Kerala',
+  },
+  ashtamudi: {
+    stopAt: 'Ramees / Fayalwan Hotel, Kollam',
+    veg: 'Kollam veg sadya, appam & paneer pepper masala',
+    nonVeg: 'Kollam crab/prawn roast & peri-peri Al Faham with parotta',
+    query: 'Ramees Restaurant Residency Road Kollam Kerala',
+  },
+  jatayu: {
+    stopAt: 'Chadayamangalam / MC Road Junction',
+    veg: 'Warm Kottarakkara unniyappam, dosa & banana-leaf veg meals',
+    nonVeg: 'Traditional Travancore chicken curry & fish fry meals',
+    query: 'best restaurants near Jatayu Earth Center Chadayamangalam Kerala',
+  },
+  varkala: {
+    stopAt: 'InDa Cafe / Cafe Trip is Life, Varkala Cliff',
+    veg: 'Smoothie bowls, wood-fired veg pizza & coconut veg curry',
+    nonVeg: 'Cliffside grilled catch-of-the-day, momos & Kerala prawn curry',
+    query: 'Cafe Trip is Life South Cliff Varkala Kerala',
+  },
+  trivandrum: {
+    stopAt: 'Villa Maya / East Fort Sadya Hall',
+    veg: 'Authentic Trivandrum sadya with boli & warm pal payasam',
+    nonVeg: 'Iconic Fish Nirvana (Chef Pillai) & royal Travancore seafood',
+    query: 'Villa Maya Vallakkadavu Thiruvananthapuram Kerala',
+  },
+  kovalam: {
+    stopAt: 'Bait / German Bakery, Lighthouse Rd',
+    veg: 'Pancakes, veg thali & creamy cashew vegetable korma',
+    nonVeg: 'Fresh Vizhinjam grilled snapper & Kerala prawn moilee',
+    query: 'Bait Taj Green Cove Resort Kovalam Kerala',
+  },
+};
+
+// 9 Rich Itineraries (6 Car Road Trips + 3 Public Bus / KSRTC Routes)
 const ITINERARIES = [
   {
     id: 'kochi-backwaters-3d',
     title: 'Kochi & Backwaters Weekend',
     daysCount: 3,
     tier: '3-4',
-    badge: 'Weekend Escape',
+    travelMode: 'bus',
+    badge: 'Bus & Ferry Friendly',
     startEnd: 'Kochi → Kumarakom → Alleppey',
+    transportTip:
+      'Use Kochi Water Metro / ferry to Fort Kochi, then frequent KSRTC buses from Vyttila / Ernakulam KSRTC Stand straight to Kumarakom (~1.5 hrs) and Alappuzha (~1 hr).',
     description:
-      'A crisp 3-day taste of Kerala mixing heritage colonial lanes, serene Vembanad lagoon birds, and an overnight Alleppey houseboat.',
+      'An effortless 3-day public transit getaway combining heritage colonial lanes, serene Vembanad lagoon birds, and an Alleppey backwater boat.',
     days: [
       {
         day: 1,
         title: 'Heritage Fort Kochi & Sunset Nets',
         stops: ['fort-kochi'],
         stay: 'Fort Kochi',
-        morning: 'Check in and walk leafy colonial lanes around St. Francis Church & Santa Cruz Basilica.',
-        afternoon: 'Explore Jew Town spice warehouses, Mattancherry Palace murals & lunch at Kashi Art Café.',
-        evening: 'Sunset at the iconic Chinese fishing nets followed by an evening Kathakali dance performance.',
-        foodPick: 'Kashi Art Café / Paragon Kochi',
+        morning: 'Take the public ferry from Ernakulam jetty to Fort Kochi; walk St. Francis Church & colonial lanes.',
+        afternoon: 'Explore Jew Town spice warehouses & Mattancherry Palace murals.',
+        evening: 'Sunset at the iconic Chinese fishing nets & evening Kathakali dance.',
+        foodStop: DAY_FOOD_STOPS['fort-kochi'],
       },
       {
         day: 2,
-        title: 'Kochi to Serene Kumarakom Lagoon',
+        title: 'Kochi to Kumarakom by KSRTC Bus',
         stops: ['fort-kochi', 'kumarakom'],
         stay: 'Kumarakom Lakefront',
-        morning: 'Scenic 1.5 hr drive south to Kumarakom along Vembanad Lake.',
-        afternoon: 'Check in to a waterfront stay; enjoy Karimeen Pollichathu & gentle shikara canal cruise.',
-        evening: 'Golden sunset right over the expansive Vembanad backwater horizon.',
-        foodPick: 'Backwater Ripples / Kumarakom Lake Resort',
+        morning: 'Morning KSRTC bus from Ernakulam to Kottayam / Kumarakom (~2 hrs total).',
+        afternoon: 'Check into a lakeside homestay & take a quiet afternoon shikara canal boat.',
+        evening: 'Golden sunset right over Vembanad backwaters.',
+        foodStop: DAY_FOOD_STOPS.kumarakom,
       },
       {
         day: 3,
-        title: 'Alleppey Houseboat & Kuttanad Canals',
+        title: 'Alleppey Backwater Boats & Return',
         stops: ['kumarakom', 'alleppey'],
-        stay: 'Houseboat / Return Kochi',
-        morning: 'Quick walk at Kumarakom Bird Sanctuary, then 45 min drive to Alleppey boat jetty.',
-        afternoon: 'Board a traditional kettuvallam houseboat gliding through below-sea-level paddy fields.',
-        evening: 'Sunset stroll at Alappuzha historic pier & return drive to Kochi Airport/Station.',
-        foodPick: 'Halais Restaurant / Indian Coffee House',
+        stay: 'Return Kochi / Train',
+        morning: 'Short local bus via Thanneermukkom bund straight to Alappuzha boat jetty.',
+        afternoon: 'Board a budget SWTD public ferry or shared houseboat through Kuttanad canals.',
+        evening: 'Sunset stroll at Alappuzha pier & quick train/bus back to Kochi.',
+        foodStop: DAY_FOOD_STOPS.alleppey,
+      },
+    ],
+  },
+  {
+    id: 'ksrtc-highland-4d',
+    title: 'KSRTC Scenic Bus: Hills to Backwaters',
+    daysCount: 4,
+    tier: '3-4',
+    travelMode: 'bus',
+    badge: 'Classic Bus Route',
+    startEnd: 'Kochi → Munnar → Thekkady → Alleppey',
+    transportTip:
+      'Kerala’s famous KSRTC Fast Passenger & Super Deluxe buses depart Ernakulam KSRTC Stand every ~30 mins to Munnar (window seat on left!). Book KSRTC Swift online for weekend seats.',
+    description:
+      'A classic budget-friendly Kerala bus journey winding up tea mountains, past wild cardamom hills, and straight down to Alleppey canals.',
+    days: [
+      {
+        day: 1,
+        title: 'Early KSRTC Climb: Kochi to Munnar',
+        stops: ['fort-kochi', 'munnar'],
+        stay: 'Munnar Town',
+        morning: 'Catch the 6:30 AM KSRTC bus from Ernakulam along NH 85 past Cheeyappara waterfall.',
+        afternoon: 'Check in near Munnar bazaar & visit the Tea Museum by auto-rickshaw.',
+        evening: 'Walk misty viewpoints near Blossom Park with fresh chai.',
+        foodStop: DAY_FOOD_STOPS.munnar,
+      },
+      {
+        day: 2,
+        title: 'Munnar Tea Valleys & Local Bus Loop',
+        stops: ['munnar'],
+        stay: 'Munnar Town',
+        morning: 'Early local shuttle to Eravikulam National Park (Nilgiri Tahr).',
+        afternoon: 'Take the scenic KSRTC / shared jeep route along Mattupetty Dam & Echo Point.',
+        evening: 'Browse Munnar market for homemade chocolate & fresh spices.',
+        foodStop: {
+          stopAt: 'Munnar Bazaar / Tea Tales Cafe',
+          veg: 'Veg uthappam, filter coffee & fresh cardamom tea',
+          nonVeg: 'Flaky Kerala parotta with spicy chicken/egg roast',
+          query: 'Tea Tales Cafe Munnar Kerala',
+        },
+      },
+      {
+        day: 3,
+        title: 'Mountain Bus to Thekkady (Kumily)',
+        stops: ['munnar', 'thekkady'],
+        stay: 'Kumily / Thekkady',
+        morning: 'Board the scenic morning KSRTC hill bus from Munnar to Kumily (~3.5–4 hrs).',
+        afternoon: 'Walk to the Periyar Lake boating jetty for wildlife sightings.',
+        evening: 'Visit a spice garden & watch a live Kalaripayattu show.',
+        foodStop: DAY_FOOD_STOPS.thekkady,
+      },
+      {
+        day: 4,
+        title: 'Thekkady Downhill Bus to Alleppey',
+        stops: ['thekkady', 'alleppey'],
+        stay: 'Alleppey / Depart',
+        morning: 'Morning KSRTC bus descending via Kottayam to Alappuzha (~5 hrs total).',
+        afternoon: 'Catch the afternoon public backwater boat through emerald canals.',
+        evening: 'Alappuzha Beach sunset before night train or bus onward.',
+        foodStop: DAY_FOOD_STOPS.alleppey,
+      },
+    ],
+  },
+  {
+    id: 'malabar-bus-4d',
+    title: 'North Kerala Bus & Spice Explorer',
+    daysCount: 4,
+    tier: '3-4',
+    travelMode: 'bus',
+    badge: 'Ghat Bus Adventure',
+    startEnd: 'Kannur → Wayanad → Kozhikode',
+    transportTip:
+      'Frequent state & private buses link Kannur to Mananthavady/Kalpetta (Wayanad) and descend the iconic 9-hairpin Thamarassery Ghat directly to Kozhikode KSRTC Stand.',
+    description:
+      'A thrilling North Kerala bus trip combining coastal forts, misty Wayanad ghats, and Kozhikode’s legendary biryani corridor.',
+    days: [
+      {
+        day: 1,
+        title: 'Kannur Forts & Drive-In Coast',
+        stops: ['kannur'],
+        stay: 'Kannur Town',
+        morning: 'Arrive by train/bus; visit St. Angelo Fort above Mopila Bay.',
+        afternoon: 'Catch the local bus toward Muzhappilangad Beach & browse handloom shops.',
+        evening: 'Sunset promenade at Payyambalam Beach.',
+        foodStop: DAY_FOOD_STOPS.kannur,
+      },
+      {
+        day: 2,
+        title: 'Bus Uphill to Wayanad Plantations',
+        stops: ['kannur', 'wayanad'],
+        stay: 'Kalpetta / Sulthan Bathery',
+        morning: 'Direct morning bus climbing into Wayanad’s green coffee estates (~3.5 hrs).',
+        afternoon: 'Local bus to Banasura Sagar Dam for island boat rides.',
+        evening: 'Cool hilltop evening & estate filter coffee.',
+        foodStop: DAY_FOOD_STOPS.wayanad,
+      },
+      {
+        day: 3,
+        title: 'Edakkal Caves & Lakkidi Viewpoint',
+        stops: ['wayanad'],
+        stay: 'Kalpetta',
+        morning: 'Share-auto or bus to Edakkal Caves for prehistoric rock carvings.',
+        afternoon: 'Explore tea estates & Soochipara Falls road.',
+        evening: 'Bus out to Lakkidi Ghat viewpoint for misty twilight clouds.',
+        foodStop: {
+          stopAt: 'Kalpetta Town / Jubilee Restaurant',
+          veg: 'Kerala veg sadya, appam & crispy vazhakka fry',
+          nonVeg: 'Pepper chicken fry, Malabar parotta & bamboo biryani',
+          query: 'Jubilee Restaurant Sulthan Bathery Wayanad Kerala',
+        },
+      },
+      {
+        day: 4,
+        title: 'Thamarassery Ghat Bus to Kozhikode',
+        stops: ['wayanad', 'kozhikode'],
+        stay: 'Kozhikode / Depart',
+        morning: 'Window seat on the famous 9-hairpin descent bus straight to Kozhikode (~2.5 hrs).',
+        afternoon: 'Legendary Malabar biryani feast at Paragon near CH Overbridge.',
+        evening: 'SM Street halwa shopping & twilight at Kozhikode Beach pier.',
+        foodStop: DAY_FOOD_STOPS.kozhikode,
       },
     ],
   },
   {
     id: 'hills-mist-4d',
-    title: 'Misty Hills, Waterfalls & Wildlife',
+    title: 'Misty Hills & Waterfalls Road Trip',
     daysCount: 4,
     tier: '3-4',
-    badge: 'Mountain Loop',
-    startEnd: 'Kochi → Athirappilly → Munnar → Vagamon',
+    travelMode: 'road',
+    badge: 'Car Road Trip',
+    startEnd: 'Kochi → Athirappilly → Munnar → Thekkady → Vagamon',
+    transportTip:
+      'Self-drive car or private cab recommended — lets you pause freely at Charpa, Cheeyappara & Valara waterfalls and enjoy Vagamon’s quiet forest hairpin bends.',
     description:
-      'Built for nature & road-trip lovers: roaring rainforest cascades, endless tea hills, wild elephants, and peaceful pine meadows.',
+      'Built for drivers & nature lovers: roaring rainforest cascades, endless tea hills, elephant lakes, and peaceful pine meadows.',
     days: [
       {
         day: 1,
@@ -945,50 +1170,53 @@ const ITINERARIES = [
         stay: 'Athirappilly / Chalakudy',
         morning: 'Drive 1.5 hrs from Kochi to the Sholayar rainforest gateway.',
         afternoon: 'Hike to the misty base of 80-ft Athirappilly Falls & visit Vazhachal cascade.',
-        evening: 'Cross Thumboormuzhi hanging bridge & savor hot pazhampori with tea.',
-        foodPick: 'Chadayamangalam / Chalakudy highway Kerala meals',
+        evening: 'Cross Thumboormuzhi hanging bridge with hot snacks & tea.',
+        foodStop: DAY_FOOD_STOPS.athirappilly,
       },
       {
         day: 2,
-        title: 'Uphill Scenic Drive to Munnar Tea Hills',
+        title: 'Uphill Drive to Munnar Tea Hills',
         stops: ['athirappilly', 'munnar'],
         stay: 'Munnar',
-        morning: 'Winding Western Ghats drive climbing past Valara & Cheeyappara waterfalls into tea country.',
+        morning: 'Scenic Western Ghats drive past Valara & Cheeyappara waterfalls into tea country.',
         afternoon: 'Tour the Tea Museum and wander vibrant emerald tea terraces.',
-        evening: 'Crisp mountain air stroll at Munnar bazaar & warm cardamom tea.',
-        foodPick: 'Tea Tales Cafe / Saravana Bhavan',
+        evening: 'Sunset viewpoint at Pothamedu overlooking drifting clouds.',
+        foodStop: DAY_FOOD_STOPS.munnar,
       },
       {
         day: 3,
-        title: 'Munnar Peaks & Thekkady Spice Country',
+        title: 'Munnar Peaks & Thekkady Spice Drive',
         stops: ['munnar', 'thekkady'],
         stay: 'Thekkady',
-        morning: 'Early visit to Eravikulam National Park (Nilgiri Tahr) and Mattupetty Dam.',
-        afternoon: 'Drive 3 hrs through cardamom ridges toward Thekkady (Periyar).',
-        evening: 'Fragrant spice garden tour & live Kalaripayattu martial arts show.',
-        foodPick: 'Spice Village / Adithi Spice Garden Restaurant',
+        morning: 'Early visit to Eravikulam National Park & Mattupetty Dam.',
+        afternoon: '3-hour winding mountain drive across cardamom ridges toward Kumily.',
+        evening: 'Spice garden walk & live Kalaripayattu martial arts show.',
+        foodStop: DAY_FOOD_STOPS.thekkady,
       },
       {
         day: 4,
-        title: 'Periyar Lake & Quiet Vagamon Meadows',
+        title: 'Periyar Lake & Vagamon Meadows',
         stops: ['thekkady', 'vagamon'],
-        stay: 'Vagamon / Depart',
-        morning: 'Early boat safari across misty Periyar Lake watching wild elephants graze.',
-        afternoon: 'Drive to serene Vagamon Pine Forest & rolling green Mottakkunnu meadows.',
+        stay: 'Vagamon / Return',
+        morning: 'Early Periyar Lake boat safari watching wild elephants graze.',
+        afternoon: 'Drive to serene Vagamon Pine Forest & Mottakkunnu rolling meadows.',
         evening: 'Golden hour hill views before descending toward Kottayam/Kochi.',
-        foodPick: 'Vagamon valley cafés (puttu & black tea)',
+        foodStop: DAY_FOOD_STOPS.vagamon,
       },
     ],
   },
   {
     id: 'classic-south-5d',
-    title: 'Classic South Kerala Highlights',
+    title: 'Classic South Kerala Road Trip',
     daysCount: 5,
     tier: '5-6',
+    travelMode: 'road',
     badge: 'Most Popular',
     startEnd: 'Kochi → Munnar → Thekkady → Alleppey',
+    transportTip:
+      'Ideal 5-day car/cab itinerary: start early on Day 2 and Day 5 to beat mountain fog and enjoy crisp waterfall photo pullovers along NH 85.',
     description:
-      'The #1 first-timer Kerala itinerary packing heritage, tea mountains, elephant lake safari, and iconic houseboats into 5 smooth days.',
+      'The #1 first-timer Kerala drive packing heritage, tea mountains, elephant lake safari, and iconic houseboats into 5 smooth days.',
     days: [
       {
         day: 1,
@@ -998,17 +1226,17 @@ const ITINERARIES = [
         morning: 'Settle into Fort Kochi and walk Princess Street’s pastel colonial lanes.',
         afternoon: 'Jew Town antiques, spice shops & Mattancherry Palace murals.',
         evening: 'Golden sunset by the Chinese fishing nets & Malabar dinner.',
-        foodPick: 'Kashi Art Café / Paragon Kochi',
+        foodStop: DAY_FOOD_STOPS['fort-kochi'],
       },
       {
         day: 2,
-        title: 'Ascend to Munnar’s Emerald Tea Valleys',
+        title: 'Drive to Munnar’s Emerald Tea Valleys',
         stops: ['fort-kochi', 'munnar'],
         stay: 'Munnar',
         morning: 'Depart early via NH 85 pausing at Cheeyappara waterfall for fresh chai.',
         afternoon: 'Check into your hillside stay & visit the Munnar Tea Museum.',
         evening: 'Pothamedu sunset viewpoint overlooking cloud-draped tea estates.',
-        foodPick: 'Tea Tales Cafe',
+        foodStop: DAY_FOOD_STOPS.munnar,
       },
       {
         day: 3,
@@ -1018,7 +1246,12 @@ const ITINERARIES = [
         morning: 'Eravikulam National Park ridge walk spotting endangered Nilgiri Tahr.',
         afternoon: 'Scenic drive to Mattupetty Dam, Echo Point & Kundala Lake.',
         evening: 'Pick up fresh cardamom & homemade dark chocolates in town.',
-        foodPick: 'Saravana Bhavan / Rapsy Restaurant',
+        foodStop: {
+          stopAt: 'Munnar Town / Rapsy & Saravana Bhavan',
+          veg: 'Veg thali, ghee roast dosa & warm chocolate brownie',
+          nonVeg: 'Pepper chicken roast, beef fry & flaky Kerala parotta',
+          query: 'Saravana Bhavan MG Road Munnar Kerala',
+        },
       },
       {
         day: 4,
@@ -1028,29 +1261,32 @@ const ITINERARIES = [
         morning: '3-hour scenic mountain drive down to Kumily & Thekkady.',
         afternoon: 'Periyar Lake wildlife boat safari spotting elephants & forest birds.',
         evening: 'Guided spice plantation walk & traditional Kathakali / Kalari performance.',
-        foodPick: 'Spice Village / Adithi Spice Garden',
+        foodStop: DAY_FOOD_STOPS.thekkady,
       },
       {
         day: 5,
         title: 'Alleppey Backwaters & Houseboat Finale',
         stops: ['thekkady', 'alleppey'],
         stay: 'Houseboat / Return Kochi',
-        morning: 'Descend 3.5 hrs from the hills straight to the emerald lagoons of Alleppey.',
-        afternoon: 'Cruise palm-lined backwaters on a kettuvallam with Karimeen Pollichathu lunch.',
+        morning: 'Drive down 3.5 hrs from the hills straight to the emerald lagoons of Alleppey.',
+        afternoon: 'Cruise palm-lined backwaters on a kettuvallam with fresh lunch.',
         evening: 'Alappuzha Beach sunset before evening departure.',
-        foodPick: 'Halais Restaurant / Indian Coffee House',
+        foodStop: DAY_FOOD_STOPS.alleppey,
       },
     ],
   },
   {
     id: 'malabar-north-5d',
-    title: 'Malabar Forts, Peaks & Spice Coast',
+    title: 'Malabar Forts & Peaks Drive',
     daysCount: 5,
     tier: '5-6',
+    travelMode: 'road',
     badge: 'Offbeat North',
     startEnd: 'Bekal → Kannur → Wayanad → Kozhikode',
+    transportTip:
+      'Smooth NH 66 coastal highway from Bekal to Kannur, followed by scenic forest drives into Wayanad & the sweeping Thamarassery hairpin descent.',
     description:
-      'Skip the tourist crowds and explore North Kerala’s sea forts, drive-in beaches, prehistoric Wayanad mountains, and legendary biryani.',
+      'Skip the southern crowds on a lush North Kerala road trip: sea forts, drive-in sands, Wayanad coffee peaks, and world-famous biryani.',
     days: [
       {
         day: 1,
@@ -1058,9 +1294,9 @@ const ITINERARIES = [
         stops: ['bekal'],
         stay: 'Bekal',
         morning: 'Arrive from Mangaluru or Kasaragod and walk the 17th-century sea-fort ramparts.',
-        afternoon: 'Quiet Valiyaparamba backwater cruise away from busy southern hubs.',
+        afternoon: 'Quiet Valiyaparamba backwater cruise away from busy hubs.',
         evening: 'Golden sunset photographs from the Bekal Fort observation tower.',
-        foodPick: 'Bekal coastal seafood eateries',
+        foodStop: DAY_FOOD_STOPS.bekal,
       },
       {
         day: 2,
@@ -1068,19 +1304,19 @@ const ITINERARIES = [
         stops: ['bekal', 'kannur'],
         stay: 'Kannur',
         morning: 'Drive south along NH 66 to historic St. Angelo Fort & Mopila Bay.',
-        afternoon: 'Legendary banana-leaf seafood lunch at Hotel Odhen’s (arrive by noon!).',
-        evening: 'Drive on the firm sands of Muzhappilangad Beach at sunset.',
-        foodPick: "Hotel Odhen's / Barka Restaurant",
+        afternoon: 'Legendary banana-leaf lunch at Hotel Odhen’s (arrive by noon!).',
+        evening: 'Drive directly onto Muzhappilangad Beach sands at sunset.',
+        foodStop: DAY_FOOD_STOPS.kannur,
       },
       {
         day: 3,
         title: 'Climb into Misty Wayanad Hills',
         stops: ['kannur', 'wayanad'],
         stay: 'Wayanad',
-        morning: 'Scenic climb into the coffee & pepper plantations of Wayanad.',
+        morning: 'Scenic drive uphill into coffee & pepper plantations.',
         afternoon: 'Boat across island-dotted Banasura Sagar Dam.',
         evening: 'Cozy misty plantation stay with estate filter coffee.',
-        foodPick: 'Wilton Hotel & Restaurant',
+        foodStop: DAY_FOOD_STOPS.wayanad,
       },
       {
         day: 4,
@@ -1088,9 +1324,14 @@ const ITINERARIES = [
         stops: ['wayanad'],
         stay: 'Wayanad',
         morning: 'Hike up to Neolithic carvings inside ancient Edakkal Caves.',
-        afternoon: 'Soochipara Falls or spice estate tour with hearty local lunch.',
+        afternoon: 'Soochipara Falls & spice estate drive with hearty lunch.',
         evening: 'Misty valley sunset along the 9-hairpin Lakkidi viewpoint.',
-        foodPick: 'Jubilee Restaurant',
+        foodStop: {
+          stopAt: 'Sulthan Bathery / Wilton Hotel',
+          veg: 'Veg kurma with Malabar parotta, dosa & coffee',
+          nonVeg: 'Grilled platters, Malabar chicken biryani & mutton roast',
+          query: 'Wilton Hotel & Restaurant Sulthan Bathery Wayanad Kerala',
+        },
       },
       {
         day: 5,
@@ -1100,7 +1341,7 @@ const ITINERARIES = [
         morning: 'Descend Thamarassery Ghat to Kozhikode; visit Beypore wooden shipyards.',
         afternoon: 'Feast on legendary Malabar biryani at Paragon (est. 1939).',
         evening: 'Shop halwa along SM Street & catch twilight at Kozhikode Beach.',
-        foodPick: 'Paragon Restaurant / Hotel Rahmath',
+        foodStop: DAY_FOOD_STOPS.kozhikode,
       },
     ],
   },
@@ -1109,8 +1350,11 @@ const ITINERARIES = [
     title: 'Hills, Backwaters & Cliff Beaches',
     daysCount: 6,
     tier: '5-6',
+    travelMode: 'road',
     badge: 'Balanced Trio',
     startEnd: 'Kochi → Munnar → Thekkady → Alleppey → Varkala → Kovalam',
+    transportTip:
+      'Great private-cab or self-drive one-way route: fly into Kochi (COK) and fly out of Thiruvananthapuram (TRV) so zero days are lost backtracking.',
     description:
       'Every iconic Kerala landscape in 6 days: colonial art lanes, tea peaks, wild elephants, houseboats, red cliffs, and a coastal lighthouse.',
     days: [
@@ -1122,7 +1366,7 @@ const ITINERARIES = [
         morning: 'Arrive in Kochi and wander Fort Kochi’s European heritage streets.',
         afternoon: 'Jew Town spice lanes, Synagogue & indie coffee stops.',
         evening: 'Chinese fishing nets sunset & Kathakali theater.',
-        foodPick: 'Kashi Art Café',
+        foodStop: DAY_FOOD_STOPS['fort-kochi'],
       },
       {
         day: 2,
@@ -1132,7 +1376,7 @@ const ITINERARIES = [
         morning: 'Climb to Munnar past Valara & Cheeyappara waterfalls.',
         afternoon: 'Tea Museum tour and emerald estate photography.',
         evening: 'Pothamedu ridge clouds & spiced tea.',
-        foodPick: 'Tea Tales Cafe / Saravana Bhavan',
+        foodStop: DAY_FOOD_STOPS.munnar,
       },
       {
         day: 3,
@@ -1142,7 +1386,7 @@ const ITINERARIES = [
         morning: 'Scenic mountain road from Munnar south to Thekkady.',
         afternoon: 'Periyar Lake elephant safari & cardamom plantation stroll.',
         evening: 'Live Kalaripayattu show in Kumily.',
-        foodPick: 'Spice Village / Adithi Spice Garden',
+        foodStop: DAY_FOOD_STOPS.thekkady,
       },
       {
         day: 4,
@@ -1152,7 +1396,7 @@ const ITINERARIES = [
         morning: 'Drive down to Kerala’s palm-lined backwater capital.',
         afternoon: 'Check into your private houseboat gliding past paddy canals.',
         evening: 'Starry dinner on deck with fresh Karimeen Pollichathu.',
-        foodPick: 'Halais Restaurant',
+        foodStop: DAY_FOOD_STOPS.alleppey,
       },
       {
         day: 5,
@@ -1162,7 +1406,7 @@ const ITINERARIES = [
         morning: 'Coastal drive south to Varkala’s dramatic red laterite cliffs.',
         afternoon: 'Relax on Papanasam Beach or explore Kappil Lake sandbar.',
         evening: 'Lantern-lit cliffside seafood & sunset straight over the Arabian Sea.',
-        foodPick: 'Cafe Trip is Life / Cafe del Mar',
+        foodStop: DAY_FOOD_STOPS.varkala,
       },
       {
         day: 6,
@@ -1172,7 +1416,7 @@ const ITINERARIES = [
         morning: 'Drive south to Vizhinjam Lighthouse & Kovalam crescent bays.',
         afternoon: 'Boat ride through Poovar’s emerald mangrove estuary to the golden sandbar.',
         evening: 'Farewell coastal dinner & easy 30-min transfer to Trivandrum Airport.',
-        foodPick: 'Bait (Taj Green Cove) / The Leela Kovalam',
+        foodStop: DAY_FOOD_STOPS.kovalam,
       },
     ],
   },
@@ -1181,10 +1425,13 @@ const ITINERARIES = [
     title: 'Complete Central & South Kerala',
     daysCount: 7,
     tier: '7+',
-    badge: 'Best 1-Week Trip',
+    travelMode: 'road',
+    badge: 'Best 1-Week Drive',
     startEnd: 'Kochi → Athirappilly → Munnar → Thekkady → Kumarakom → Alleppey → Varkala → Kovalam',
+    transportTip:
+      'One-way car road trip from Kochi (COK) to Trivandrum (TRV). Average daily drive stays comfortable at 2–4 hrs so every stop feels relaxed.',
     description:
-      'A deeply paced 7-day signature route covering waterfalls, tea hills, wildlife, calm lagoons, houseboats, cliffs, and golden temples.',
+      'A deeply paced 7-day signature drive covering waterfalls, tea hills, wildlife, calm lagoons, houseboats, cliffs, and golden temples.',
     days: [
       {
         day: 1,
@@ -1194,7 +1441,7 @@ const ITINERARIES = [
         morning: 'Day excursion to thunderous 80-ft Athirappilly & Vazhachal waterfalls.',
         afternoon: 'Return for Jew Town spices & art cafés in Fort Kochi.',
         evening: 'Sunset at the cantilevered Chinese fishing nets.',
-        foodPick: 'Kashi Art Café / Paragon Kochi',
+        foodStop: DAY_FOOD_STOPS.athirappilly,
       },
       {
         day: 2,
@@ -1204,7 +1451,7 @@ const ITINERARIES = [
         morning: 'Scenic drive ascending the Western Ghats into cool tea valleys.',
         afternoon: 'Tea Museum, fragrant estate walks & Pothamedu viewpoints.',
         evening: 'Relaxed mountain evening with cardamom chai.',
-        foodPick: 'Tea Tales Cafe',
+        foodStop: DAY_FOOD_STOPS.munnar,
       },
       {
         day: 3,
@@ -1214,7 +1461,12 @@ const ITINERARIES = [
         morning: 'Eravikulam National Park ridge hike spotting Nilgiri Tahr.',
         afternoon: 'Mattupetty Dam boating, Echo Point & dramatic Top Station views.',
         evening: 'Bazaar shopping for spices & dark chocolate.',
-        foodPick: 'Saravana Bhavan / Rapsy Restaurant',
+        foodStop: {
+          stopAt: 'Munnar Bazaar / Tea Tales Cafe',
+          veg: 'Pure-veg ghee roast, sambar rice & masala chai',
+          nonVeg: 'Pepper chicken fry, omelette wrap & parotta',
+          query: 'Tea Tales Cafe Munnar Kerala',
+        },
       },
       {
         day: 4,
@@ -1224,7 +1476,7 @@ const ITINERARIES = [
         morning: 'Scenic drive through misty cardamom hills to Kumily.',
         afternoon: 'Periyar Lake boat safari watching wild elephants along the shore.',
         evening: 'Spice garden walk & traditional Kalaripayattu show.',
-        foodPick: 'Spice Village',
+        foodStop: DAY_FOOD_STOPS.thekkady,
       },
       {
         day: 5,
@@ -1233,8 +1485,8 @@ const ITINERARIES = [
         stay: 'Alleppey Houseboat',
         morning: 'Birdwatching & quiet waterside breakfast in Kumarakom.',
         afternoon: 'Board your thatched houseboat in Alleppey gliding through Kuttanad.',
-        evening: 'Sunset across emerald canals & fresh Kerala seafood dinner.',
-        foodPick: 'Backwater Ripples / Halais Restaurant',
+        evening: 'Sunset across emerald canals & fresh Kerala dinner.',
+        foodStop: DAY_FOOD_STOPS.alleppey,
       },
       {
         day: 6,
@@ -1244,7 +1496,7 @@ const ITINERARIES = [
         morning: 'Head south past Ashtamudi lagoon to dramatic Varkala Cliff.',
         afternoon: 'Swim at Papanasam Beach & browse cliffside boutiques.',
         evening: 'Bohemian cliff café dinner under fairy lights.',
-        foodPick: 'Cafe Trip is Life / InDa Cafe',
+        foodStop: DAY_FOOD_STOPS.varkala,
       },
       {
         day: 7,
@@ -1253,20 +1505,23 @@ const ITINERARIES = [
         stay: 'Depart Trivandrum',
         morning: 'Visit Sree Padmanabhaswamy Temple & Napier Museum in the capital.',
         afternoon: 'Climb Vizhinjam Lighthouse overlooking Kovalam’s crescent bays.',
-        evening: 'Farewell coastal feast at Bait or Villa Maya before flying home.',
-        foodPick: 'Villa Maya / Chef Pillai Trivandrum',
+        evening: 'Farewell feast before heading to Trivandrum Airport.',
+        foodStop: DAY_FOOD_STOPS.trivandrum,
       },
     ],
   },
   {
     id: 'grand-kerala-10d',
-    title: 'Grand North-to-South Expedition',
+    title: 'Grand North-to-South Road Trip',
     daysCount: 10,
     tier: '7+',
-    badge: 'Epic 10-Day Journey',
+    travelMode: 'road',
+    badge: 'Epic 10-Day Drive',
     startEnd: 'Bekal → Wayanad → Kozhikode → Kochi → Munnar → Thekkady → Alleppey → Varkala → Kovalam',
+    transportTip:
+      'The ultimate self-drive Kerala expedition along NH 66, NH 766 & NH 85. Plan morning starts on hill days (Days 2, 5, 6) and keep offline maps downloaded.',
     description:
-      'The ultimate top-to-bottom Kerala road trip linking all 16 iconic stops — from northern sea forts and Malabar biryani to southern beaches.',
+      'The complete top-to-bottom Kerala road trip linking all 16 iconic stops — from northern sea forts and Malabar biryani to southern cliffs.',
     days: [
       {
         day: 1,
@@ -1274,9 +1529,9 @@ const ITINERARIES = [
         stops: ['bekal', 'kannur'],
         stay: 'Kannur',
         morning: 'Start at Bekal’s sweeping keyhole sea fort in Kasaragod.',
-        afternoon: 'Drive south to Kannur’s St. Angelo Fort & seafood banana-leaf lunch.',
-        evening: 'Sunset drive on Muzhappilangad Beach.',
-        foodPick: "Hotel Odhen's Kannur",
+        afternoon: 'Drive south to Kannur’s St. Angelo Fort & banana-leaf lunch.',
+        evening: 'Sunset drive onto Muzhappilangad Beach.',
+        foodStop: DAY_FOOD_STOPS.kannur,
       },
       {
         day: 2,
@@ -1286,7 +1541,7 @@ const ITINERARIES = [
         morning: 'Climb up into Wayanad’s emerald coffee & pepper hills.',
         afternoon: 'Banasura Sagar earthen dam & prehistoric Edakkal Caves.',
         evening: 'Lakkidi 9-hairpin valley mist viewpoint.',
-        foodPick: 'Wilton Hotel & Restaurant',
+        foodStop: DAY_FOOD_STOPS.wayanad,
       },
       {
         day: 3,
@@ -1296,7 +1551,7 @@ const ITINERARIES = [
         morning: 'Descend to Kozhikode; watch wooden dhows crafted in Beypore.',
         afternoon: 'World-famous Malabar biryani lunch at Paragon.',
         evening: 'SM Street halwa shopping & Kozhikode Beach sunset.',
-        foodPick: 'Paragon Restaurant / Hotel Rahmath',
+        foodStop: DAY_FOOD_STOPS.kozhikode,
       },
       {
         day: 4,
@@ -1306,7 +1561,7 @@ const ITINERARIES = [
         morning: 'Drive south stopping at Kerala’s grandest rainforest waterfall.',
         afternoon: 'Explore Jew Town, spice markets & art galleries in Fort Kochi.',
         evening: 'Chinese fishing nets sunset & Kathakali show.',
-        foodPick: 'Kashi Art Café',
+        foodStop: DAY_FOOD_STOPS['fort-kochi'],
       },
       {
         day: 5,
@@ -1316,7 +1571,7 @@ const ITINERARIES = [
         morning: 'Mountain drive to Munnar pausing at Cheeyappara waterfall.',
         afternoon: 'Tea Museum tour & Eravikulam National Park viewpoints.',
         evening: 'Warm spiced tea overlooking drifting mountain clouds.',
-        foodPick: 'Tea Tales Cafe / Saravana Bhavan',
+        foodStop: DAY_FOOD_STOPS.munnar,
       },
       {
         day: 6,
@@ -1326,7 +1581,7 @@ const ITINERARIES = [
         morning: 'Drive south through lush cardamom ridges to Kumily.',
         afternoon: 'Periyar Lake boat safari spotting wild elephants & deer.',
         evening: 'Guided spice plantation walk & Kalari martial arts.',
-        foodPick: 'Spice Village',
+        foodStop: DAY_FOOD_STOPS.thekkady,
       },
       {
         day: 7,
@@ -1336,7 +1591,7 @@ const ITINERARIES = [
         morning: 'Morning walk inside Vagamon’s misty pine forest & green meadows.',
         afternoon: 'Descend to calm Vembanad Lake at Kumarakom.',
         evening: 'Golden lagoon sunset & lakeside dinner.',
-        foodPick: 'Kumarakom Lake Resort',
+        foodStop: DAY_FOOD_STOPS.kumarakom,
       },
       {
         day: 8,
@@ -1346,7 +1601,7 @@ const ITINERARIES = [
         morning: 'Classic kettuvallam cruise along Alleppey’s palm-lined canals.',
         afternoon: 'Head south to peaceful Ashtamudi Lake & Munroe mangroves.',
         evening: 'Dinner along Kollam’s sparkling lagoon.',
-        foodPick: 'Halais / Ramees Restaurant Kollam',
+        foodStop: DAY_FOOD_STOPS.ashtamudi,
       },
       {
         day: 9,
@@ -1356,7 +1611,7 @@ const ITINERARIES = [
         morning: 'Ropeway ascent to monumental Jatayu Earth’s Center.',
         afternoon: 'Arrive at Varkala’s red laterite cliffs & Papanasam Beach.',
         evening: 'Cliff-top sunset seafood & café hopping.',
-        foodPick: 'Cafe Trip is Life / Cafe del Mar',
+        foodStop: DAY_FOOD_STOPS.varkala,
       },
       {
         day: 10,
@@ -1366,13 +1621,13 @@ const ITINERARIES = [
         morning: 'Sree Padmanabhaswamy Temple & Napier Museum gardens.',
         afternoon: 'Vizhinjam Lighthouse views & Poovar golden estuary.',
         evening: 'Celebration farewell dinner at Villa Maya or Chef Pillai.',
-        foodPick: 'Villa Maya / Restaurant Chef Pillai',
+        foodStop: DAY_FOOD_STOPS.trivandrum,
       },
     ],
   },
 ];
 
-// Approximate simplified Kerala state outline polygon for soft map highlighting
+// Approximate simplified Kerala state outline polygon
 const KERALA_BOUNDARY = [
   [12.79, 74.88],
   [12.56, 75.04],

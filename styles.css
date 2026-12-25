@@ -1883,3 +1883,422 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =====================================================
+   NEW: Travel Modes, Real Road Vehicle, Veg/Non-Veg Stops,
+   Hide Map Full-Width Mode & Print-Ready PDF Layout
+   ===================================================== */
+
+/* Hide Map / Full-Width Itinerary Mode */
+.app-shell.map-hidden .map-stage,
+.app-shell.map-hidden #fitAllBtn,
+.app-shell.map-hidden #layerToggleBtn {
+  display: none !important;
+}
+
+.app-shell.map-hidden .panel {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  flex: 1;
+  border-right: none;
+  border-top: none;
+  border-radius: 0;
+  margin-top: 0;
+  box-shadow: none;
+}
+
+.app-shell.map-hidden .sheet-handle {
+  display: none !important;
+}
+
+.app-shell.map-hidden .panel-tabs {
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+  background: transparent;
+}
+
+.app-shell.map-hidden .panel-scroll {
+  width: 100%;
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 18px 20px 44px;
+}
+
+.app-shell.map-hidden .routes-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.app-shell.map-hidden .days-timeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 14px;
+}
+
+.app-shell.map-hidden .cards-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+.app-shell.map-hidden .food-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+.map-toggle-btn.active {
+  background: #f5b942 !important;
+  color: var(--emerald-950) !important;
+  border-color: #f5b942 !important;
+}
+
+/* Mode Badges (Road Trip vs By Bus) */
+.mode-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.mode-tag.road {
+  background: #e6f2ec;
+  color: #144536;
+  border: 1px solid #b9d8c9;
+}
+
+.mode-tag.bus {
+  background: #fff1e2;
+  color: #a64b0a;
+  border: 1px solid #f4cc9e;
+}
+
+.mode-status-pill {
+  background: rgba(255, 255, 255, 0.16);
+  color: #e9f5ef;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 99px;
+  padding: 1px 7px;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.itin-tags-left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+/* Active Itinerary Action Bar (Export PDF, Open in Google Maps, Hide/Show Map) */
+.itin-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.itin-action-btn {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fffdf8;
+  border-radius: 9px;
+  padding: 6px 11px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background var(--transition), transform var(--transition);
+}
+
+.itin-action-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
+
+.itin-action-btn.pdf-btn {
+  background: #f5b942;
+  color: var(--emerald-950);
+  border-color: #f5b942;
+}
+
+.itin-action-btn.pdf-btn:hover {
+  background: #ffcb62;
+}
+
+/* Transport Tip Box */
+.transport-tip-box {
+  background: var(--emerald-50);
+  border: 1px solid #cce2d6;
+  border-left: 4px solid var(--emerald-800);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--emerald-950);
+  margin-bottom: 10px;
+}
+
+.transport-tip-box.bus-tip {
+  background: #fff7ee;
+  border-color: #f3d2ad;
+  border-left-color: #c25b11;
+  color: #552806;
+}
+
+/* Veg & Non-Veg Food Stop Inside Day Cards */
+.veg-nonveg-box {
+  margin-top: 9px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: #fbf8f1;
+  border: 1px solid #ece4d1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vnv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vnv-stop-title {
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--emerald-950);
+}
+
+.vnv-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 0.73rem;
+  line-height: 1.38;
+  color: var(--ink-900);
+}
+
+.diet-mark {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid;
+}
+
+.diet-mark::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.diet-mark.veg {
+  border-color: #15803d;
+}
+
+.diet-mark.veg::after {
+  background: #15803d;
+}
+
+.diet-mark.nonveg {
+  border-color: #b91c1c;
+}
+
+.diet-mark.nonveg::after {
+  background: #b91c1c;
+}
+
+.diet-label {
+  font-weight: 700;
+  font-size: 0.67rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.diet-label.veg {
+  color: #15803d;
+}
+
+.diet-label.nonveg {
+  color: #b91c1c;
+}
+
+.day-stay-line {
+  margin-top: 8px;
+  font-size: 0.72rem;
+  color: var(--ink-600);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Rotating Car / Bus SVG Marker on Actual Road */
+.vehicle-marker {
+  background: transparent;
+  border: none;
+  pointer-events: none;
+}
+
+.vehicle-rotator {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  transform-origin: center center;
+  filter: drop-shadow(0 3px 6px rgba(12, 43, 34, 0.42));
+  will-change: transform;
+}
+
+.vehicle-rotator svg {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+.mode-chips {
+  padding-bottom: 6px;
+}
+
+/* Dedicated Print-Only PDF Report */
+.print-report {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #1b2420 !important;
+  }
+
+  .app-shell {
+    display: none !important;
+  }
+
+  .print-report {
+    display: block !important;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    color: #1b2420;
+    line-height: 1.45;
+  }
+
+  .pr-header {
+    border-bottom: 3px solid #144536;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+
+  .pr-kicker {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #9f6d24;
+  }
+
+  .pr-header h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 26px;
+    color: #0c2b22;
+    margin: 4px 0 6px;
+  }
+
+  .pr-meta {
+    font-size: 12px;
+    color: #4c5b54;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .pr-tip {
+    background: #f2f8f5;
+    border-left: 4px solid #144536;
+    padding: 9px 12px;
+    font-size: 11.5px;
+    margin-bottom: 14px;
+    border-radius: 6px;
+  }
+
+  .pr-day {
+    border: 1px solid #d4cdbd;
+    border-left: 4px solid #144536;
+    border-radius: 8px;
+    padding: 11px 14px;
+    margin-bottom: 11px;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .pr-day-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 5px;
+  }
+
+  .pr-day-head h3 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 15px;
+    color: #0c2b22;
+  }
+
+  .pr-day-meta {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #4c5b54;
+  }
+
+  .pr-schedule {
+    font-size: 11.5px;
+    margin-bottom: 7px;
+  }
+
+  .pr-schedule div {
+    margin-bottom: 3px;
+  }
+
+  .pr-food {
+    background: #fbf8f1;
+    border: 1px solid #e6dec8;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+
+  .pr-footer {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid #d4cdbd;
+    font-size: 10.5px;
+    color: #4c5b54;
+    word-break: break-all;
+  }
+}
+

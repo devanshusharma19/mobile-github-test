@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Kerala Travel Atlas — Day-by-Day Itineraries, Map &amp; Food Guide</title>
+    <title>Kerala Travel Atlas — Road Trips, Bus Itineraries, Real Routes &amp; Food Guide</title>
     <meta
       name="description"
-      content="Explore 16 iconic Kerala destinations with 7 day-by-day interactive map itineraries, animated routes, local food guides with Google ratings, sight highlights, and how to reach."
+      content="Explore 16 iconic Kerala destinations with 9 road-trip and KSRTC bus itineraries, real road routes with animated vehicle tracking, Veg & Non-Veg food stops, Google ratings, and PDF export."
     />
     <meta name="theme-color" content="#144536" />
     <link
@@ -34,7 +34,7 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <div class="app-shell">
+    <div class="app-shell" id="appShell">
       <!-- Top Header -->
       <header class="top-bar" id="topBar">
         <div class="brand">
@@ -57,11 +57,26 @@
           </div>
           <div class="brand-text">
             <h1>Kerala Atlas</h1>
-            <p class="subtitle">Itineraries &middot; Routes &middot; Local Food</p>
+            <p class="subtitle">Road Trips &middot; Bus &middot; Food</p>
           </div>
         </div>
 
         <div class="top-actions">
+          <button
+            type="button"
+            class="icon-pill map-toggle-btn"
+            id="toggleMapBtn"
+            title="Hide or show the map"
+            aria-label="Hide map to view itinerary only"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+              <line x1="8" y1="2" x2="8" y2="18" />
+              <line x1="16" y1="6" x2="16" y2="22" />
+            </svg>
+            <span class="btn-label" id="toggleMapLabel">Hide Map</span>
+          </button>
           <button
             type="button"
             class="icon-pill"
@@ -93,7 +108,7 @@
 
       <!-- Main Split Workspace -->
       <main class="workspace">
-        <!-- Sidebar (Laptop/Tablet) / Bottom Sheet (Mobile) -->
+        <!-- Sidebar / Bottom Sheet / Full-Width Reading Mode -->
         <aside class="panel" id="sidePanel" aria-label="Destinations, itineraries, and food">
           <button
             type="button"
@@ -129,7 +144,7 @@
               data-tab="routes"
             >
               <span>Trips</span>
-              <span class="tab-count" id="tripCount">7</span>
+              <span class="tab-count" id="tripCount">9</span>
             </button>
             <button
               type="button"
@@ -178,14 +193,21 @@
 
             <!-- DAY-BY-DAY ITINERARIES TAB -->
             <section id="tabRoutes" class="tab-pane" role="tabpanel" aria-labelledby="tabBtnRoutes">
-              <div class="chip-row duration-chips" id="durationChips" aria-label="Filter itineraries by duration">
-                <button type="button" class="chip active" data-tier="all">All Trips (7)</button>
-                <button type="button" class="chip" data-tier="3-4">3–4 Days</button>
-                <button type="button" class="chip" data-tier="5-6">5–6 Days</button>
-                <button type="button" class="chip" data-tier="7+">7–10 Days</button>
+              <div id="itineraryFilters">
+                <div class="chip-row mode-chips" id="modeChips" aria-label="Filter by travel mode">
+                  <button type="button" class="chip active" data-mode="all">All Modes</button>
+                  <button type="button" class="chip" data-mode="road">&#128663; Road Trip</button>
+                  <button type="button" class="chip" data-mode="bus">&#128652; By Bus</button>
+                </div>
+                <div class="chip-row duration-chips" id="durationChips" aria-label="Filter itineraries by duration">
+                  <button type="button" class="chip active" data-tier="all">All Days</button>
+                  <button type="button" class="chip" data-tier="3-4">3–4 Days</button>
+                  <button type="button" class="chip" data-tier="5-6">5–6 Days</button>
+                  <button type="button" class="chip" data-tier="7+">7–10 Days</button>
+                </div>
               </div>
 
-              <!-- Active Itinerary Day-by-Day View (shown when user picks an itinerary) -->
+              <!-- Active Itinerary Day-by-Day View -->
               <div id="activeItineraryBox" class="hidden"></div>
 
               <!-- Itineraries List -->
@@ -198,7 +220,7 @@
                   <span class="chev" aria-hidden="true">&#9662;</span>
                 </summary>
                 <div class="route-planner-inner">
-                  <p class="muted-small">Pick any two places in Kerala to animate a custom route with distance and drive time.</p>
+                  <p class="muted-small">Pick any two places to fetch the actual road route, distance, and animated car drive.</p>
                   <div class="route-select-group">
                     <div class="select-field">
                       <label for="routeFrom">From</label>
@@ -213,7 +235,7 @@
                     </div>
                   </div>
                   <div class="planner-btn-row">
-                    <button type="button" class="primary-btn" id="plotCustomRouteBtn">Show Route</button>
+                    <button type="button" class="primary-btn" id="plotCustomRouteBtn">Show Real Road</button>
                     <button type="button" class="secondary-btn" id="clearRouteBtn">Clear</button>
                   </div>
                 </div>
@@ -227,12 +249,12 @@
                 <div class="food-hero-overlay">
                   <span class="detail-meta-pill">Culinary Map</span>
                   <h2>Best Food Across Kerala</h2>
-                  <p>Location-wise dishes &amp; Google-rated iconic eateries</p>
+                  <p>Location-wise Veg &amp; Non-Veg dishes &amp; Google-rated spots</p>
                 </div>
               </div>
 
               <div class="rating-note">
-                Ratings shown reflect <strong>Google Maps snapshots</strong> collected for iconic eateries. Tap <strong>Reviews &#8599;</strong> on any spot for live Google Maps scores, photos &amp; latest diner reviews.
+                Ratings reflect <strong>Google Maps snapshots</strong> collected for iconic eateries. Tap <strong>Reviews &#8599;</strong> for live Google Maps scores, photos &amp; latest reviews.
               </div>
 
               <div class="food-filter-row">
@@ -251,16 +273,17 @@
         </aside>
 
         <!-- Interactive Map Area -->
-        <section class="map-stage" aria-label="Interactive map of Kerala">
+        <section class="map-stage" id="mapStage" aria-label="Interactive map of Kerala">
           <div id="map"></div>
 
-          <!-- Active Route / Day-by-Day Floating Bar -->
+          <!-- Active Route / Day Stepper Floating Bar -->
           <div class="route-banner hidden" id="routeBanner" role="status" aria-live="polite">
             <div class="route-banner-top">
               <div class="route-banner-info">
                 <div class="route-banner-title" id="routeBannerTitle">Route</div>
                 <div class="route-banner-stats">
                   <span id="routeDayLabel" class="day-pill hidden">All Days</span>
+                  <span id="routeModeBadge" class="mode-status-pill">Road</span>
                   <span id="routeDistance">0 km</span>
                   <span id="routeTime">0 hrs</span>
                   <span id="routeStops">0 stops</span>
@@ -275,7 +298,7 @@
                 <button type="button" class="banner-btn ghost-btn" id="allDaysBtn">All Days</button>
                 <button type="button" class="banner-btn ghost-btn" id="nextDayBtn" aria-label="Next day">Next &rarr;</button>
               </div>
-              <button type="button" class="banner-btn play-btn" id="playRouteBtn" title="Animate trip along route" aria-label="Animate trip along route">
+              <button type="button" class="banner-btn play-btn" id="playRouteBtn" title="Animate vehicle along real road" aria-label="Animate vehicle along route">
                 &#9654; Play
               </button>
               <a
@@ -284,7 +307,7 @@
                 class="banner-btn gmaps-link"
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Open directions in Google Maps"
+                title="Open route in Google Maps"
               >
                 Maps &#8599;
               </a>
@@ -296,6 +319,9 @@
         </section>
       </main>
     </div>
+
+    <!-- Dedicated Print-Ready PDF Report Container (visible only in @media print) -->
+    <div id="printReport" class="print-report" aria-hidden="true"></div>
 
     <!-- Leaflet JS -->
     <script

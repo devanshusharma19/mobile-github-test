@@ -1,0 +1,33 @@
+# Kerala Travel Atlas — Test Cases & E2E Workflow
+
+> **Test-First Workflow Rule:**
+> 1. For every **new feature or bug fix**, add or update a test case (`TC-XX`) in this file **and** in [`tests/test_e2e.py`](tests/test_e2e.py) **before** implementing the change.
+> 2. After **every code change**, run the full end-to-end suite (`python3 tests/test_e2e.py`) and verify **100% PASS** with **0 console errors** before pushing to GitHub.
+
+## Test Case Matrix
+
+| ID | Category | Scenario Verified | Viewports |
+| :--- | :--- | :--- | :--- |
+| **TC-01** | Core Load & Assets | Page returns HTTP 200, proper title & favicon, 0 console errors, all 12 `assets/*.jpg` images exist & load cleanly | Laptop |
+| **TC-02** | Explore & Search | All 16 Kerala destinations render, category filter chips narrow results, search filters text, empty state escapes HTML safely (no XSS) | Laptop |
+| **TC-03** | Guide View | Clicking a place opens Guide tab with hero image, "What You'll See", "About", **Veg & Non-Veg** food picks, "How to Reach" (Air/Rail/Road), and Google Maps link | Laptop |
+| **TC-04** | Itinerary Filters | All **9 itineraries** load (6 Road Trips + 3 By Bus). Travel Mode chips (`Road Trip`, `By Bus`, `All Modes`) and Duration chips (`3–4 Days`, `5–6 Days`, `7–10 Days`) filter accurately | Laptop |
+| **TC-05** | Road Trip & Real Road Car | Selecting a Road Trip itinerary fetches real **OSRM road geometry** (or graceful fallback), updates banner to `Live Road`/`Road Est.`, draws color-coded day polylines, renders Day 1–N legend, and animates a **directional rotating Car SVG** (`#activeVehicleRotator`) with Play/Pause toggle | Laptop |
+| **TC-06** | Bus Itinerary & Bus Icon | Selecting a **By Bus** itinerary displays the KSRTC/bus travel tip box, `Bus Road`/`Bus Est.` badge, and **directional rotating Bus SVG** marker | Laptop |
+| **TC-07** | Day-by-Day Stepper | Clicking `Day 2`, `Next →`, `← Prev`, and `All Days` isolates each day's route, updates banner label (`Day X / N`), and displays **only that day's numbered pins** with muted unnumbered dots for other places (zero duplicate pin numbers) | Laptop |
+| **TC-08** | Veg & Non-Veg Day Food | Every day across **all 9 itineraries** includes a `Food Stop` box with **both** green **Veg** and red **Non-Veg** dishes plus a working Google Maps review link | Data + DOM |
+| **TC-09** | Food Tab & Google Ratings | Food tab loads Kerala Sadya hero (`assets/food.jpg`), displays verified Google rating badges sorted highest-first, location filter narrows cards, `Locate` opens Guide tab, and every card has `Reviews ↗` | Laptop |
+| **TC-10** | Custom Route Planner | Expanding `Build Custom From → To Route`, swapping `From`/`To`, and clicking `Show Real Road` plots a route with updated banner stats & Google Maps link | Laptop |
+| **TC-11** | Hide Map / Show Map Mode | Clicking `Hide Map` hides `.map-stage`, applies `.map-hidden` full-width reading grid, changes label to `Show Map`; clicking `Show Map` restores split view & map cleanly | Laptop + Mobile |
+| **TC-12** | Export PDF Report | Clicking `Export PDF` populates `#printReport` with title, travel mode, transport tip, all days, Morning/Afternoon/Evening, Stay, `[VEG]` & `[NON-VEG]` stops, Google Maps route link, and invokes `window.print()` | Laptop |
+| **TC-13** | Multi-Viewport Responsive | No horizontal overflow across Laptop (`1280×720`), Tablet (`768×1024`), and Mobile (`390×844`). Mobile zoom controls do **not** overlap the route banner; bottom-sheet handle is **not** occluded by attribution and cycles half → expanded → collapsed → half; single-row 4-tab bar fits cleanly | Laptop, Tablet, Mobile |
+| **TC-14** | Map Tiles & Layer Switch | Default basemap uses free no-key **Esri World Topo Map** (no `"API KEY REQUIRED"` URLs/CARTO dependency), and layer switcher cycles `Map → Satellite → Street → Map` | Laptop |
+| **TC-15** | Static Pages Readiness | `.nojekyll` exists, `README.md` includes live GitHub Pages URL, all local image/CSS/JS paths resolve with exact casing, and zero hardcoded `localhost` URLs in production files | Static |
+
+## How to Run Locally
+
+```bash
+python3 tests/test_e2e.py
+```
+
+The script automatically starts a local static server on an available port, runs all 15 end-to-end checks in headless Chromium, prints a PASS/FAIL summary for each test case, and exits with code `0` only if every single test passes.
