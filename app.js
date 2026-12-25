@@ -1,18 +1,20 @@
-/* Kerala Travel Atlas — Interactive Map, Filtering & Animated Routing */
+/* Kerala Travel Atlas — Interactive Map, Multi-Day Itineraries & Local Food Guide */
 
 (function () {
   'use strict';
 
-  // ---- State ----
   const state = {
     category: 'all',
     search: '',
     selectedId: null,
-    activeRouteId: null,
-    activeRouteStops: [], // array of place objects
+    tierFilter: 'all',
+    foodPlaceFilter: 'all',
+    activeItineraryId: null,
+    activeDayIndex: -1, // -1 means "All Days" of active itinerary
+    customRouteStops: [],
     activeRouteTitle: '',
     layerIndex: 0,
-    sheetMode: 'normal', // 'collapsed' | 'normal' | 'expanded'
+    sheetMode: 'normal',
     isAnimating: false,
     animFrame: null,
   };
@@ -20,76 +22,67 @@
   const placesById = Object.fromEntries(KERALA_PLACES.map((p) => [p.id, p]));
 
   // ---- Map Initialization ----
-  const KERALA_CENTER = [10.42, 76.28];
   const map = L.map('map', {
-    center: KERALA_CENTER,
+    center: [10.42, 76.28],
     zoom: 7,
     minZoom: 6,
     maxZoom: 16,
-    zoomControl: true,
+    zoomControl: false,
     scrollWheelZoom: true,
   });
+  L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
-  // Free public tile layers (no API key needed)
   const tileLayers = [
     {
       label: 'Map',
       layer: L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
-        {
-          attribution: 'Tiles &copy; Esri &mdash; OpenStreetMap contributors',
-          maxZoom: 18,
-        }
+        { attribution: 'Tiles &copy; Esri &mdash; OpenStreetMap contributors', maxZoom: 18 }
       ),
     },
     {
       label: 'Satellite',
       layer: L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        {
-          attribution: 'Tiles &copy; Esri',
-          maxZoom: 18,
-        }
+        { attribution: 'Tiles &copy; Esri', maxZoom: 18 }
       ),
     },
     {
       label: 'Street',
       layer: L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-        {
-          attribution: 'Tiles &copy; Esri',
-          maxZoom: 18,
-        }
+        { attribution: 'Tiles &copy; Esri', maxZoom: 18 }
       ),
     },
   ];
-
   tileLayers[0].layer.addTo(map);
 
-  // Subtle Kerala state highlight polygon
   L.polygon(KERALA_BOUNDARY, {
     color: '#1b5e4a',
     weight: 2,
-    opacity: 0.45,
+    opacity: 0.42,
     fillColor: '#2b7a60',
-    fillOpacity: 0.08,
+    fillOpacity: 0.07,
     dashArray: '5 6',
     interactive: false,
   }).addTo(map);
 
-  // Feature groups for markers & active route layers
   const markersLayer = L.layerGroup().addTo(map);
   const routeLayer = L.layerGroup().addTo(map);
-  const markersById = {};
   let travelerMarker = null;
 
-  // ---- DOM Elements ----
+  // ---- DOM Refs ----
   const searchInput = document.getElementById('searchInput');
   const clearSearchBtn = document.getElementById('clearSearchBtn');
   const categoryChips = document.getElementById('categoryChips');
   const placesList = document.getElementById('placesList');
   const placeCount = document.getElementById('placeCount');
-  const curatedRoutesList = document.getElementById('curatedRoutesList');
+  const tripCount = document.getElementById('tripCount');
+  const durationChips = document.getElementById('durationChips');
+  const itinerariesList = document.getElementById('itinerariesList');
+  const activeItineraryBox = document.getElementById('activeItineraryBox');
+  const foodPlaceFilter = document.getElementById('foodPlaceFilter');
+  const foodList = document.getElementById('foodList');
   const detailContent = document.getElementById('detailContent');
   const routeFrom = document.getElementById('routeFrom');
   const routeTo = document.getElementById('routeTo');
@@ -101,9 +94,14 @@
   const layerLabel = document.getElementById('layerLabel');
   const routeBanner = document.getElementById('routeBanner');
   const routeBannerTitle = document.getElementById('routeBannerTitle');
+  const routeDayLabel = document.getElementById('routeDayLabel');
   const routeDistance = document.getElementById('routeDistance');
   const routeTime = document.getElementById('routeTime');
   const routeStops = document.getElementById('routeStops');
+  const dayNavControls = document.getElementById('dayNavControls');
+  const prevDayBtn = document.getElementById('prevDayBtn');
+  const allDaysBtn = document.getElementById('allDaysBtn');
+  const nextDayBtn = document.getElementById('nextDayBtn');
   const playRouteBtn = document.getElementById('playRouteBtn');
   const openGmapsRoute = document.getElementById('openGmapsRoute');
   const closeRouteBanner = document.getElementById('closeRouteBanner');
@@ -113,6 +111,14 @@
   const mapLegend = document.getElementById('mapLegend');
 
   // ---- Utilities ----
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function haversineKm(a, b) {
     const toRad = (deg) => (deg * Math.PI) / 180;
     const R = 6371;
@@ -125,11 +131,10 @@
   }
 
   function estimateRoadStats(stops) {
-    if (stops.length < 2) return { km: 0, hoursText: '0 min' };
+    if (stops.length < 2) return { km: 0, hoursText: 'Local explore' };
     let totalKm = 0;
     for (let i = 0; i < stops.length - 1; i++) {
       const straight = haversineKm(stops[i], stops[i + 1]);
-      // Slightly higher winding factor if either stop is a hill station
       const hilly = stops[i].category === 'hills' || stops[i + 1].category === 'hills';
       totalKm += straight * (hilly ? 1.45 : 1.3);
     }
@@ -141,8 +146,8 @@
     return { km, hoursText };
   }
 
-  // Create gently curved intermediate points between stops for a sleek map arc
-  function buildSmoothPath(stops) {
+  function buildSmoothPath(stops, flipOffset = 0) {
+    if (stops.length === 1) return [[stops[0].lat, stops[0].lng]];
     const pts = [];
     for (let i = 0; i < stops.length - 1; i++) {
       const a = stops[i];
@@ -151,7 +156,7 @@
       const dx = b.lng - a.lng;
       const dy = b.lat - a.lat;
       const dist = Math.hypot(dx, dy);
-      const curveOffset = Math.min(dist * 0.14, 0.14) * (i % 2 === 0 ? 1 : -1);
+      const curveOffset = Math.min(dist * 0.14, 0.13) * ((i + flipOffset) % 2 === 0 ? 1 : -1);
       const mx = (a.lng + b.lng) / 2 - (dy / (dist || 1)) * curveOffset;
       const my = (a.lat + b.lat) / 2 + (dx / (dist || 1)) * curveOffset;
 
@@ -162,15 +167,13 @@
         pts.push([lat, lng]);
       }
     }
-    if (stops.length > 0) {
-      const last = stops[stops.length - 1];
-      pts.push([last.lat, last.lng]);
-    }
+    const last = stops[stops.length - 1];
+    pts.push([last.lat, last.lng]);
     return pts;
   }
 
-  function buildGoogleMapsRouteUrl(stops) {
-    if (stops.length < 2) return '#';
+  function buildGmapsRouteUrl(stops) {
+    if (stops.length === 1) return buildGmapsSearchUrl(`${stops[0].name}, Kerala, India`);
     const origin = `${stops[0].lat},${stops[0].lng}`;
     const dest = `${stops[stops.length - 1].lat},${stops[stops.length - 1].lng}`;
     const mid = stops
@@ -183,14 +186,39 @@
     return url;
   }
 
-  function buildGoogleMapsPlaceUrl(place) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      `${place.name}, Kerala, India`
-    )}`;
+  function buildGmapsSearchUrl(query) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  }
+
+  function getUniqueStopsFromItinerary(itin) {
+    const seen = new Set();
+    const out = [];
+    itin.days.forEach((d) => {
+      d.stops.forEach((id) => {
+        if (!seen.has(id) && placesById[id]) {
+          seen.add(id);
+          out.push(placesById[id]);
+        }
+      });
+    });
+    return out;
+  }
+
+  function getActiveDisplayedStops() {
+    if (state.activeItineraryId) {
+      const itin = ITINERARIES.find((i) => i.id === state.activeItineraryId);
+      if (itin) {
+        if (state.activeDayIndex >= 0 && itin.days[state.activeDayIndex]) {
+          return itin.days[state.activeDayIndex].stops.map((id) => placesById[id]).filter(Boolean);
+        }
+        return getUniqueStopsFromItinerary(itin);
+      }
+    }
+    return state.customRouteStops;
   }
 
   function isMobile() {
-    return window.innerWidth < 900;
+    return window.innerWidth < 768;
   }
 
   function setSheetMode(mode) {
@@ -214,17 +242,24 @@
     panelScroll.scrollTop = 0;
   }
 
-  // ---- Render Helpers ----
-  function renderChipsAndLegend() {
-    categoryChips.innerHTML = Object.entries(CATEGORY_META)
-      .map(
-        ([key, meta]) => `
-        <button type="button" class="chip ${key === state.category ? 'active' : ''}" data-category="${key}">
-          <span class="chip-dot" style="background:${meta.color}"></span>
-          <span>${meta.short}</span>
-        </button>`
-      )
-      .join('');
+  // ---- Legend ----
+  function renderLegend() {
+    const itin = state.activeItineraryId
+      ? ITINERARIES.find((i) => i.id === state.activeItineraryId)
+      : null;
+
+    if (itin && state.activeDayIndex === -1) {
+      mapLegend.innerHTML = itin.days
+        .map(
+          (d, idx) => `
+          <span class="legend-item">
+            <span class="legend-dot" style="background:${DAY_COLORS[idx % DAY_COLORS.length]}"></span>
+            <span>Day ${d.day}</span>
+          </span>`
+        )
+        .join('');
+      return;
+    }
 
     mapLegend.innerHTML = Object.entries(CATEGORY_META)
       .filter(([key]) => key !== 'all')
@@ -234,6 +269,19 @@
           <span class="legend-dot" style="background:${meta.color}"></span>
           <span>${meta.label}</span>
         </span>`
+      )
+      .join('');
+  }
+
+  // ---- Explore ----
+  function renderCategoryChips() {
+    categoryChips.innerHTML = Object.entries(CATEGORY_META)
+      .map(
+        ([key, meta]) => `
+        <button type="button" class="chip ${key === state.category ? 'active' : ''}" data-category="${key}">
+          <span class="chip-dot" style="background:${meta.color}"></span>
+          <span>${meta.short}</span>
+        </button>`
       )
       .join('');
 
@@ -250,28 +298,28 @@
   function getFilteredPlaces() {
     const q = state.search.trim().toLowerCase();
     return KERALA_PLACES.filter((place) => {
-      const matchCat = state.category === 'all' || place.category === state.category;
-      if (!matchCat) return false;
+      if (state.category !== 'all' && place.category !== state.category) return false;
       if (!q) return true;
-      const haystack = [
+      const hay = [
         place.name,
         place.district,
         place.region,
         place.tagline,
         place.category,
         ...place.famousFor,
+        ...(place.localDishes || []),
       ]
         .join(' ')
         .toLowerCase();
-      return haystack.includes(q);
+      return hay.includes(q);
     });
   }
 
-  function createPinIcon(place, indexLabel) {
+  function createPinIcon(place, indexLabel, activeStops) {
     const color = CATEGORY_META[place.category]?.color || '#1b5e4a';
     const isSelected = state.selectedId === place.id;
-    const hasRoute = state.activeRouteStops.length > 0;
-    const routeIdx = state.activeRouteStops.findIndex((s) => s.id === place.id);
+    const hasRoute = activeStops.length > 0;
+    const routeIdx = activeStops.findIndex((s) => s.id === place.id);
     const inRoute = routeIdx !== -1;
 
     if (hasRoute && !inRoute && !isSelected) {
@@ -284,11 +332,16 @@
       });
     }
 
+    const pinColor =
+      inRoute && state.activeItineraryId && state.activeDayIndex >= 0
+        ? DAY_COLORS[state.activeDayIndex % DAY_COLORS.length]
+        : color;
     const label = inRoute ? routeIdx + 1 : indexLabel;
+
     return L.divIcon({
       className: 'kerala-pin',
       html: `
-        <div class="pin-wrap ${isSelected ? 'selected' : ''} ${inRoute ? 'in-route' : ''}" style="--pin-color:${color}">
+        <div class="pin-wrap ${isSelected ? 'selected' : ''} ${inRoute ? 'in-route' : ''}" style="--pin-color:${pinColor}">
           <span class="pin-pulse"></span>
           <div class="pin-core"><span>${label}</span></div>
         </div>`,
@@ -300,36 +353,37 @@
 
   function renderMarkers(filtered) {
     markersLayer.clearLayers();
-    Object.keys(markersById).forEach((k) => delete markersById[k]);
-
-    // Always show stops that are part of an active route so route context stays intact
-    const routeIds = new Set(state.activeRouteStops.map((s) => s.id));
-    const displaySet = new Set(filtered.map((p) => p.id));
+    const activeStops = getActiveDisplayedStops();
+    const routeIds = new Set(activeStops.map((s) => s.id));
+    const displayIds = new Set(filtered.map((p) => p.id));
 
     KERALA_PLACES.forEach((place, idx) => {
-      if (!displaySet.has(place.id) && !routeIds.has(place.id)) return;
+      if (!displayIds.has(place.id) && !routeIds.has(place.id)) return;
       const marker = L.marker([place.lat, place.lng], {
-        icon: createPinIcon(place, idx + 1),
-        zIndexOffset: state.selectedId === place.id ? 600 : routeIds.has(place.id) ? 300 : 100,
+        icon: createPinIcon(place, idx + 1, activeStops),
+        zIndexOffset: state.selectedId === place.id ? 600 : routeIds.has(place.id) ? 350 : 100,
       });
 
       const catLabel = CATEGORY_META[place.category]?.label || place.category;
+      const topSpot = place.foodSpots?.[0];
+      const foodHint = topSpot?.rating
+        ? `<div style="font-size:0.7rem;color:#1a6d3c;font-weight:700;margin-bottom:6px;">&#9733; ${topSpot.rating} ${escapeHtml(topSpot.name)}</div>`
+        : '';
+
       marker.bindPopup(`
         <div class="popup-card">
-          <img src="${place.image}" alt="${place.name}" loading="lazy" />
+          <img src="${place.image}" alt="${escapeHtml(place.name)}" loading="lazy" />
           <div class="popup-body">
             <div class="popup-cat">${catLabel} &middot; ${place.district}</div>
-            <h4>${place.name}</h4>
-            <p>${place.tagline}</p>
-            <button type="button" class="popup-btn" data-open-detail="${place.id}">Explore Guide &amp; How to Reach</button>
+            <h4>${escapeHtml(place.name)}</h4>
+            <p>${escapeHtml(place.tagline)}</p>
+            ${foodHint}
+            <button type="button" class="popup-btn" data-open-detail="${place.id}">View Sights, Food &amp; Route</button>
           </div>
         </div>
       `);
 
-      marker.on('click', () => {
-        selectPlace(place.id, { openTab: false, pan: true });
-      });
-
+      marker.on('click', () => selectPlace(place.id, { openTab: false, pan: true }));
       marker.on('popupopen', () => {
         const btn = document.querySelector(`[data-open-detail="${place.id}"]`);
         if (btn) {
@@ -341,7 +395,6 @@
       });
 
       marker.addTo(markersLayer);
-      markersById[place.id] = marker;
     });
   }
 
@@ -351,12 +404,7 @@
     renderMarkers(filtered);
 
     if (filtered.length === 0) {
-      const safeQ = state.search
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-      placesList.innerHTML = `<div class="empty-state">No places matched &ldquo;${safeQ}&rdquo;. Try searching Munnar, Alleppey, or beach.</div>`;
+      placesList.innerHTML = `<div class="empty-state">No places matched &ldquo;${escapeHtml(state.search)}&rdquo;. Try searching Munnar, biryani, or beach.</div>`;
       return;
     }
 
@@ -364,15 +412,20 @@
       .map((place, i) => {
         const meta = CATEGORY_META[place.category];
         const selectedClass = state.selectedId === place.id ? 'selected' : '';
+        const topSpot = place.foodSpots?.[0];
+        const foodLine = topSpot?.rating
+          ? `&#9733; ${topSpot.rating} &middot; ${escapeHtml(topSpot.name)}`
+          : `Famous: ${escapeHtml(place.localDishes?.[0] || '')}`;
+
         return `
           <button
             type="button"
             class="place-card ${selectedClass}"
             data-id="${place.id}"
-            style="animation-delay:${Math.min(i * 35, 320)}ms"
+            style="animation-delay:${Math.min(i * 30, 280)}ms"
           >
             <div class="card-thumb">
-              <img src="${place.image}" alt="${place.name}" loading="lazy" />
+              <img src="${place.image}" alt="${escapeHtml(place.name)}" loading="lazy" />
             </div>
             <div class="card-body">
               <div>
@@ -380,9 +433,10 @@
                   <span class="cat-badge" style="--badge-color:${meta.color}">${meta.label}</span>
                   <span class="card-region">${place.district}</span>
                 </div>
-                <div class="card-title">${place.name}</div>
-                <div class="card-tagline">${place.tagline}</div>
+                <div class="card-title">${escapeHtml(place.name)}</div>
+                <div class="card-tagline">${escapeHtml(place.tagline)}</div>
               </div>
+              <div class="card-food-hint">${foodLine}</div>
             </div>
           </button>
         `;
@@ -390,30 +444,88 @@
       .join('');
 
     placesList.querySelectorAll('.place-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        selectPlace(card.dataset.id, { openTab: true, pan: true });
+      card.addEventListener('click', () => selectPlace(card.dataset.id, { openTab: true, pan: true }));
+    });
+  }
+
+  // ---- Food Card Builder ----
+  function renderFoodCardHtml(place, spot, showPlaceLabel = true) {
+    const gmapsUrl = buildGmapsSearchUrl(spot.query);
+    const badgeHtml = spot.rating
+      ? `<div>
+           <span class="rating-badge">&#9733; ${spot.rating.toFixed(1)}</span>
+           <div class="rating-sub">${escapeHtml(spot.reviews)} reviews</div>
+         </div>`
+      : `<div>
+           <span class="rating-badge live-only">Live Score</span>
+         </div>`;
+
+    return `
+      <div class="food-card">
+        <div class="food-card-top">
+          <div>
+            ${showPlaceLabel ? `<div class="food-place-tag">${escapeHtml(place.shortName)} &middot; ${escapeHtml(place.district)}</div>` : ''}
+            <h4>${escapeHtml(spot.name)}</h4>
+          </div>
+          ${badgeHtml}
+        </div>
+        <div class="food-dish">Try: ${escapeHtml(spot.dish)}</div>
+        <p class="food-summary">${escapeHtml(spot.summary)}</p>
+        <div class="food-actions">
+          <span class="food-vibe">${escapeHtml(spot.vibe)}</span>
+          <div class="food-links">
+            ${
+              showPlaceLabel
+                ? `<button type="button" class="mini-link-btn" data-locate-place="${place.id}">Locate</button>`
+                : ''
+            }
+            <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="mini-link-btn gmap">
+              Reviews &#8599;
+            </a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFoodTab() {
+    const selectedPlace = state.foodPlaceFilter;
+    const rows = [];
+
+    KERALA_PLACES.forEach((place) => {
+      if (selectedPlace !== 'all' && place.id !== selectedPlace) return;
+      (place.foodSpots || []).forEach((spot) => {
+        rows.push({ place, spot });
+      });
+    });
+
+    // Sort rated spots highest first when viewing all Kerala
+    if (selectedPlace === 'all') {
+      rows.sort((a, b) => (b.spot.rating || 0) - (a.spot.rating || 0));
+    }
+
+    foodList.innerHTML = rows.map(({ place, spot }) => renderFoodCardHtml(place, spot, true)).join('');
+
+    foodList.querySelectorAll('[data-locate-place]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectPlace(btn.dataset.locatePlace, { openTab: true, pan: true });
       });
     });
   }
 
+  // ---- Detail Guide ----
   function renderDetail(place) {
-    if (!place) {
-      detailContent.innerHTML = `
-        <div class="empty-state">
-          <p>Tap any pin on the map or pick a destination in <strong>Explore</strong> to view what it&apos;s famous for, best time to visit, and how to reach.</p>
-        </div>`;
-      return;
-    }
-
+    if (!place) return;
     const meta = CATEGORY_META[place.category];
+
     detailContent.innerHTML = `
       <button type="button" class="back-link" id="backToExploreBtn">&#8592; Back to all places</button>
 
       <div class="detail-hero">
-        <img src="${place.image}" alt="${place.name}" />
+        <img src="${place.image}" alt="${escapeHtml(place.name)}" />
         <div class="detail-hero-overlay">
           <span class="detail-meta-pill" style="background:${meta.color}">${meta.label}</span>
-          <h2>${place.name}</h2>
+          <h2>${escapeHtml(place.name)}</h2>
           <div class="detail-location">${place.district} &middot; ${place.region}</div>
         </div>
       </div>
@@ -430,15 +542,36 @@
       </div>
 
       <div class="detail-section">
-        <h3>About ${place.name}</h3>
-        <p class="detail-about">${place.about}</p>
+        <h3>What You&apos;ll See</h3>
+        <div class="sights-grid">
+          ${(place.mustSee || [])
+            .map(
+              (s, i) => `
+              <div class="sight-card">
+                <div class="sight-num">${i + 1}</div>
+                <div>
+                  <div class="sight-title">${escapeHtml(s.title)}</div>
+                  <div class="sight-note">${escapeHtml(s.note)}</div>
+                </div>
+              </div>`
+            )
+            .join('')}
+        </div>
       </div>
 
       <div class="detail-section">
-        <h3>What It&apos;s Famous For</h3>
-        <ul class="famous-list">
-          ${place.famousFor.map((item) => `<li>${item}</li>`).join('')}
-        </ul>
+        <h3>About ${escapeHtml(place.name)}</h3>
+        <p class="detail-about">${escapeHtml(place.about)}</p>
+      </div>
+
+      <div class="detail-section">
+        <h3>Best Local Food &amp; Google Ratings</h3>
+        <div class="dish-pills">
+          ${(place.localDishes || []).map((d) => `<span class="dish-pill">${escapeHtml(d)}</span>`).join('')}
+        </div>
+        <div class="food-list">
+          ${(place.foodSpots || []).map((spot) => renderFoodCardHtml(place, spot, false)).join('')}
+        </div>
       </div>
 
       <div class="detail-section">
@@ -448,21 +581,21 @@
             <div class="reach-icon" aria-hidden="true">&#9992;</div>
             <div>
               <div class="reach-title">By Air</div>
-              <div class="reach-text">${place.reach.air}</div>
+              <div class="reach-text">${escapeHtml(place.reach.air)}</div>
             </div>
           </div>
           <div class="reach-item">
             <div class="reach-icon" aria-hidden="true">&#128642;</div>
             <div>
               <div class="reach-title">By Rail</div>
-              <div class="reach-text">${place.reach.rail}</div>
+              <div class="reach-text">${escapeHtml(place.reach.rail)}</div>
             </div>
           </div>
           <div class="reach-item">
             <div class="reach-icon" aria-hidden="true">&#128663;</div>
             <div>
               <div class="reach-title">By Road</div>
-              <div class="reach-text">${place.reach.road}</div>
+              <div class="reach-text">${escapeHtml(place.reach.road)}</div>
             </div>
           </div>
         </div>
@@ -472,12 +605,12 @@
         <button type="button" class="primary-btn" id="routeFromHereBtn">Start Route Here</button>
         <button type="button" class="secondary-btn" id="routeToHereBtn">Route To Here</button>
         <a
-          href="${buildGoogleMapsPlaceUrl(place)}"
+          href="${buildGmapsSearchUrl(`${place.name}, Kerala, India`)}"
           target="_blank"
           rel="noopener noreferrer"
           class="secondary-btn span-2"
         >
-          Open in Google Maps &#8599;
+          Open Place &amp; Reviews on Google Maps &#8599;
         </a>
       </div>
     `;
@@ -485,104 +618,158 @@
     document.getElementById('backToExploreBtn').addEventListener('click', () => switchTab('explore'));
     document.getElementById('routeFromHereBtn').addEventListener('click', () => {
       routeFrom.value = place.id;
-      if (routeTo.value === place.id) {
-        routeTo.value = place.id === 'alleppey' ? 'munnar' : 'alleppey';
-      }
+      if (routeTo.value === place.id) routeTo.value = place.id === 'alleppey' ? 'munnar' : 'alleppey';
       plotCustomRoute();
       switchTab('routes');
     });
     document.getElementById('routeToHereBtn').addEventListener('click', () => {
       routeTo.value = place.id;
-      if (routeFrom.value === place.id) {
-        routeFrom.value = place.id === 'fort-kochi' ? 'kovalam' : 'fort-kochi';
-      }
+      if (routeFrom.value === place.id) routeFrom.value = place.id === 'fort-kochi' ? 'kovalam' : 'fort-kochi';
       plotCustomRoute();
       switchTab('routes');
     });
   }
 
-  function populateRouteDropdowns() {
-    const optionsHtml = KERALA_PLACES.map(
-      (p) => `<option value="${p.id}">${p.name} (${p.district})</option>`
-    ).join('');
-    routeFrom.innerHTML = optionsHtml;
-    routeTo.innerHTML = optionsHtml;
-    routeFrom.value = 'fort-kochi';
-    routeTo.value = 'alleppey';
-  }
+  // ---- Itineraries (Multi-Day + Day-by-Day Route Coloring) ----
+  function renderItinerariesList() {
+    if (state.activeItineraryId) {
+      itinerariesList.classList.add('hidden');
+      durationChips.classList.add('hidden');
+      activeItineraryBox.classList.remove('hidden');
+      renderActiveItineraryBox();
+      return;
+    }
 
-  const SHORT_NAMES = {
-    bekal: 'Bekal',
-    kannur: 'Kannur',
-    wayanad: 'Wayanad',
-    kozhikode: 'Kozhikode',
-    athirappilly: 'Athirappilly',
-    'fort-kochi': 'Fort Kochi',
-    munnar: 'Munnar',
-    thekkady: 'Thekkady',
-    vagamon: 'Vagamon',
-    kumarakom: 'Kumarakom',
-    alleppey: 'Alleppey',
-    ashtamudi: 'Ashtamudi',
-    jatayu: 'Jatayu',
-    varkala: 'Varkala',
-    trivandrum: 'Trivandrum',
-    kovalam: 'Kovalam',
-  };
+    activeItineraryBox.classList.add('hidden');
+    durationChips.classList.remove('hidden');
+    itinerariesList.classList.remove('hidden');
 
-  function renderCuratedRoutes() {
-    curatedRoutesList.innerHTML = CURATED_ROUTES.map((route) => {
-      const stops = route.stops.map((id) => placesById[id]).filter(Boolean);
-      const stats = estimateRoadStats(stops);
-      const stopLabels = stops
-        .slice(0, 5)
-        .map((s) => SHORT_NAMES[s.id] || s.name)
-        .join(' <span class="stop-arrow">&rarr;</span> ');
-      const extra = stops.length > 5 ? ` <span class="stop-arrow">+${stops.length - 5} more</span>` : '';
-      return `
-        <button
-          type="button"
-          class="route-card ${state.activeRouteId === route.id ? 'active' : ''}"
-          data-route-id="${route.id}"
-        >
-          <div class="route-card-head">
-            <span class="route-badge">${route.badge}</span>
-            <span class="route-days">${route.duration} &middot; ~${stats.km} km</span>
-          </div>
-          <h3>${route.name}</h3>
-          <p>${route.description}</p>
-          <div class="route-stops-preview">${stopLabels}${extra}</div>
-        </button>
-      `;
-    }).join('');
+    const filtered = ITINERARIES.filter(
+      (it) => state.tierFilter === 'all' || it.tier === state.tierFilter
+    );
 
-    curatedRoutesList.querySelectorAll('.route-card').forEach((card) => {
+    itinerariesList.innerHTML = filtered
+      .map((itin) => {
+        const stops = getUniqueStopsFromItinerary(itin);
+        const stats = estimateRoadStats(stops);
+        return `
+          <button type="button" class="itinerary-card" data-itin-id="${itin.id}">
+            <div class="itin-head">
+              <span class="route-badge">${escapeHtml(itin.badge)}</span>
+              <span class="days-badge">${itin.daysCount} Days</span>
+            </div>
+            <h3>${escapeHtml(itin.title)}</h3>
+            <p>${escapeHtml(itin.description)}</p>
+            <div class="itin-meta-line">
+              <span>${escapeHtml(itin.startEnd)}</span>
+              <span>&middot; ~${stats.km} km</span>
+            </div>
+          </button>
+        `;
+      })
+      .join('');
+
+    itinerariesList.querySelectorAll('.itinerary-card').forEach((card) => {
       card.addEventListener('click', () => {
-        const route = CURATED_ROUTES.find((r) => r.id === card.dataset.routeId);
-        if (route) activateRoute(route.id, route.name, route.stops.map((id) => placesById[id]));
+        openItinerary(card.dataset.itinId, -1);
       });
     });
   }
 
-  // ---- Selection & Routing Actions ----
-  function selectPlace(id, { openTab = true, pan = true } = {}) {
-    const place = placesById[id];
-    if (!place) return;
-    state.selectedId = id;
-    renderDetail(place);
-    renderPlaces();
+  function renderActiveItineraryBox() {
+    const itin = ITINERARIES.find((i) => i.id === state.activeItineraryId);
+    if (!itin) return;
 
-    if (openTab) {
-      switchTab('detail');
-      if (isMobile() && state.sheetMode === 'collapsed') setSheetMode('normal');
-    }
+    const allStops = getUniqueStopsFromItinerary(itin);
+    const totalStats = estimateRoadStats(allStops);
 
-    if (pan) {
-      const targetZoom = Math.max(map.getZoom(), 9);
-      map.flyTo([place.lat, place.lng], targetZoom, { duration: 0.9, easeLinearity: 0.25 });
-    }
+    activeItineraryBox.innerHTML = `
+      <div class="active-itin-header">
+        <div class="active-itin-top">
+          <span class="route-badge">${itin.daysCount} Days &middot; ~${totalStats.km} km</span>
+          <button type="button" class="active-itin-back" id="backToTripsBtn">&larr; All Trips</button>
+        </div>
+        <h2>${escapeHtml(itin.title)}</h2>
+        <div class="active-itin-sub">Tap any Day below to isolate its map route &amp; stops</div>
+      </div>
+
+      <div class="day-chips">
+        <button type="button" class="day-chip ${state.activeDayIndex === -1 ? 'active' : ''}" data-day-idx="-1">
+          All ${itin.daysCount} Days
+        </button>
+        ${itin.days
+          .map(
+            (d, idx) => `
+            <button type="button" class="day-chip ${state.activeDayIndex === idx ? 'active' : ''}" data-day-idx="${idx}">
+              <span class="day-swatch" style="background:${DAY_COLORS[idx % DAY_COLORS.length]}"></span>
+              Day ${d.day}
+            </button>`
+          )
+          .join('')}
+      </div>
+
+      <div class="days-timeline">
+        ${itin.days
+          .map((d, idx) => {
+            const stops = d.stops.map((id) => placesById[id]).filter(Boolean);
+            const dStats = estimateRoadStats(stops);
+            const color = DAY_COLORS[idx % DAY_COLORS.length];
+            const isSelected = state.activeDayIndex === idx;
+            const visible = state.activeDayIndex === -1 || isSelected;
+            if (!visible) return '';
+
+            return `
+              <div class="day-card ${isSelected ? 'active' : ''}" data-day-card="${idx}" style="--day-color:${color}">
+                <div class="day-card-head">
+                  <span class="day-num-badge">Day ${d.day}</span>
+                  <span class="day-km">${stops.length > 1 ? `~${dStats.km} km &middot; ${dStats.hoursText}` : 'Explore locally'}</span>
+                </div>
+                <h4>${escapeHtml(d.title)}</h4>
+                <div class="day-thumb-strip">
+                  ${stops
+                    .map(
+                      (s) => `
+                      <div class="day-thumb-mini" title="${escapeHtml(s.name)}">
+                        <img src="${s.image}" alt="${escapeHtml(s.name)}" loading="lazy" />
+                      </div>`
+                    )
+                    .join('')}
+                </div>
+                <div class="day-schedule">
+                  <div><strong>Morning:</strong> ${escapeHtml(d.morning)}</div>
+                  <div><strong>Afternoon:</strong> ${escapeHtml(d.afternoon)}</div>
+                  <div><strong>Evening:</strong> ${escapeHtml(d.evening)}</div>
+                </div>
+                <div class="day-footer">
+                  <span>&#127976; Stay: <strong>${escapeHtml(d.stay)}</strong></span>
+                  <span class="day-food-tag">&#127869; ${escapeHtml(d.foodPick)}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+
+    document.getElementById('backToTripsBtn').addEventListener('click', () => {
+      clearActiveRoute();
+    });
+
+    activeItineraryBox.querySelectorAll('[data-day-idx]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        openItinerary(itin.id, Number(chip.dataset.dayIdx));
+      });
+    });
+
+    activeItineraryBox.querySelectorAll('[data-day-card]').forEach((card) => {
+      card.addEventListener('click', () => {
+        openItinerary(itin.id, Number(card.dataset.dayCard));
+        if (isMobile()) setSheetMode('collapsed');
+      });
+    });
   }
 
+  // ---- Route Drawing & Animation ----
   function stopRouteAnimation() {
     if (state.animFrame) {
       cancelAnimationFrame(state.animFrame);
@@ -590,18 +777,6 @@
     }
     state.isAnimating = false;
     playRouteBtn.innerHTML = '&#9654; Play';
-  }
-
-  function clearActiveRoute() {
-    stopRouteAnimation();
-    routeLayer.clearLayers();
-    travelerMarker = null;
-    state.activeRouteId = null;
-    state.activeRouteStops = [];
-    state.activeRouteTitle = '';
-    routeBanner.classList.add('hidden');
-    renderCuratedRoutes();
-    renderMarkers(getFilteredPlaces());
   }
 
   function startRouteAnimation(smoothPts) {
@@ -622,7 +797,7 @@
       }).addTo(routeLayer);
     }
 
-    const durationMs = Math.max(3800, Math.min(9000, smoothPts.length * 42));
+    const durationMs = Math.max(3600, Math.min(9500, smoothPts.length * 40));
     const startTime = performance.now();
 
     function step(now) {
@@ -634,132 +809,263 @@
       const next = Math.min(i + 1, smoothPts.length - 1);
       const frac = exactIdx - i;
 
-      const lat = smoothPts[i][0] + (smoothPts[next][0] - smoothPts[i][0]) * frac;
-      const lng = smoothPts[i][1] + (smoothPts[next][1] - smoothPts[i][1]) * frac;
-      travelerMarker.setLatLng([lat, lng]);
-
+      travelerMarker.setLatLng([
+        smoothPts[i][0] + (smoothPts[next][0] - smoothPts[i][0]) * frac,
+        smoothPts[i][1] + (smoothPts[next][1] - smoothPts[i][1]) * frac,
+      ]);
       state.animFrame = requestAnimationFrame(step);
     }
 
     state.animFrame = requestAnimationFrame(step);
   }
 
-  function activateRoute(routeId, title, stops) {
-    if (!stops || stops.length < 2) return;
+  function openItinerary(itinId, dayIndex) {
+    const itin = ITINERARIES.find((i) => i.id === itinId);
+    if (!itin) return;
+
     stopRouteAnimation();
     routeLayer.clearLayers();
     travelerMarker = null;
 
-    state.activeRouteId = routeId;
-    state.activeRouteStops = stops;
-    state.activeRouteTitle = title;
+    state.activeItineraryId = itin.id;
+    state.activeDayIndex = dayIndex;
+    state.customRouteStops = [];
 
-    const smoothPts = buildSmoothPath(stops);
+    let animPts = [];
+    let focusStops = [];
 
-    // Subtle soft glow under route line
-    L.polyline(smoothPts, {
-      color: '#144536',
-      weight: 9,
-      opacity: 0.22,
-      lineCap: 'round',
-      lineJoin: 'round',
-      interactive: false,
-    }).addTo(routeLayer);
+    if (dayIndex === -1) {
+      // Draw each day's route leg in its own vivid color!
+      focusStops = getUniqueStopsFromItinerary(itin);
+      itin.days.forEach((d, idx) => {
+        const stops = d.stops.map((id) => placesById[id]).filter(Boolean);
+        if (stops.length < 2) return;
+        const pts = buildSmoothPath(stops, idx);
+        animPts = animPts.concat(pts);
+        const col = DAY_COLORS[idx % DAY_COLORS.length];
 
-    // Main animated flowing dashed route line
-    L.polyline(smoothPts, {
-      color: '#c8923a',
-      weight: 4,
-      opacity: 0.96,
-      lineCap: 'round',
-      lineJoin: 'round',
-      className: 'animated-route-line',
-      interactive: false,
-    }).addTo(routeLayer);
+        L.polyline(pts, {
+          color: '#0c2b22',
+          weight: 8,
+          opacity: 0.14,
+          lineCap: 'round',
+          interactive: false,
+        }).addTo(routeLayer);
 
-    const stats = estimateRoadStats(stops);
-    routeBannerTitle.textContent = title;
-    routeDistance.textContent = `~${stats.km} km road`;
-    routeTime.textContent = `~${stats.hoursText} drive`;
-    routeStops.textContent = `${stops.length} stops`;
-    openGmapsRoute.href = buildGoogleMapsRouteUrl(stops);
+        L.polyline(pts, {
+          color: col,
+          weight: 4,
+          opacity: 0.95,
+          lineCap: 'round',
+          className: 'animated-route-line',
+          interactive: false,
+        }).addTo(routeLayer);
+      });
+
+      const stats = estimateRoadStats(focusStops);
+      routeBannerTitle.textContent = itin.title;
+      routeDayLabel.textContent = `All ${itin.daysCount} Days`;
+      routeDayLabel.classList.remove('hidden');
+      routeDistance.textContent = `~${stats.km} km`;
+      routeTime.textContent = `~${stats.hoursText}`;
+      routeStops.textContent = `${focusStops.length} places`;
+    } else {
+      const day = itin.days[dayIndex];
+      focusStops = day.stops.map((id) => placesById[id]).filter(Boolean);
+      const col = DAY_COLORS[dayIndex % DAY_COLORS.length];
+
+      if (focusStops.length >= 2) {
+        animPts = buildSmoothPath(focusStops, dayIndex);
+        L.polyline(animPts, {
+          color: '#0c2b22',
+          weight: 9,
+          opacity: 0.2,
+          lineCap: 'round',
+          interactive: false,
+        }).addTo(routeLayer);
+        L.polyline(animPts, {
+          color: col,
+          weight: 4.5,
+          opacity: 0.98,
+          lineCap: 'round',
+          className: 'animated-route-line',
+          interactive: false,
+        }).addTo(routeLayer);
+      }
+
+      const stats = estimateRoadStats(focusStops);
+      routeBannerTitle.textContent = day.title;
+      routeDayLabel.textContent = `Day ${day.day} / ${itin.daysCount}`;
+      routeDayLabel.classList.remove('hidden');
+      routeDistance.textContent = stats.km > 0 ? `~${stats.km} km` : 'Local';
+      routeTime.textContent = stats.hoursText;
+      routeStops.textContent = `${focusStops.length} ${focusStops.length === 1 ? 'place' : 'places'}`;
+    }
+
+    dayNavControls.classList.remove('hidden');
+    prevDayBtn.disabled = dayIndex <= -1;
+    nextDayBtn.disabled = dayIndex >= itin.days.length - 1;
+    allDaysBtn.disabled = dayIndex === -1;
+    openGmapsRoute.href = buildGmapsRouteUrl(focusStops);
     routeBanner.classList.remove('hidden');
 
-    renderCuratedRoutes();
+    renderItinerariesList();
+    renderLegend();
     renderMarkers(getFilteredPlaces());
 
-    const bounds = L.latLngBounds(stops.map((s) => [s.lat, s.lng]));
-    map.flyToBounds(bounds, { padding: isMobile() ? [48, 60] : [64, 64], duration: 1.0 });
+    if (focusStops.length === 1) {
+      map.flyTo([focusStops[0].lat, focusStops[0].lng], 10, { duration: 0.9 });
+    } else if (focusStops.length >= 2) {
+      const bounds = L.latLngBounds(focusStops.map((s) => [s.lat, s.lng]));
+      map.flyToBounds(bounds, { padding: isMobile() ? [48, 72] : [70, 74], duration: 0.95 });
+    }
 
-    // Store path for replay button
+    playRouteBtn.classList.toggle('hidden', animPts.length < 2);
     playRouteBtn.onclick = () => {
-      if (state.isAnimating) {
-        stopRouteAnimation();
-      } else {
-        startRouteAnimation(smoothPts);
-      }
+      if (state.isAnimating) stopRouteAnimation();
+      else startRouteAnimation(animPts);
     };
+    if (animPts.length >= 2) {
+      setTimeout(() => startRouteAnimation(animPts), 500);
+    }
+  }
 
-    // Auto-start traveler dot animation smoothly
-    setTimeout(() => startRouteAnimation(smoothPts), 600);
-
-    if (isMobile()) setSheetMode('collapsed');
+  function clearActiveRoute() {
+    stopRouteAnimation();
+    routeLayer.clearLayers();
+    travelerMarker = null;
+    state.activeItineraryId = null;
+    state.activeDayIndex = -1;
+    state.customRouteStops = [];
+    routeBanner.classList.add('hidden');
+    dayNavControls.classList.add('hidden');
+    renderItinerariesList();
+    renderLegend();
+    renderMarkers(getFilteredPlaces());
   }
 
   function plotCustomRoute() {
     const from = placesById[routeFrom.value];
     const to = placesById[routeTo.value];
-    if (!from || !to) return;
-    if (from.id === to.id) {
-      routeBannerTitle.textContent = 'Pick two different places';
-      routeDistance.textContent = '0 km';
-      routeTime.textContent = 'Same location';
-      routeStops.textContent = '1 stop';
-      routeBanner.classList.remove('hidden');
-      return;
-    }
+    if (!from || !to || from.id === to.id) return;
 
-    // Automatically add scenic midpoints if traveling far north-to-south
+    stopRouteAnimation();
+    routeLayer.clearLayers();
+    travelerMarker = null;
+    state.activeItineraryId = null;
+    state.activeDayIndex = -1;
+
     const north = from.lat >= to.lat ? from : to;
     const south = from.lat >= to.lat ? to : from;
     const stops = [from];
     const dist = haversineKm(from, to);
 
     if (dist > 140) {
-      const candidates = KERALA_PLACES.filter(
-        (p) =>
-          p.id !== from.id &&
-          p.id !== to.id &&
-          p.lat < north.lat - 0.35 &&
-          p.lat > south.lat + 0.35
-      );
-      // Pick up to 2 iconic stops near the route corridor
-      candidates
-        .sort((a, b) => {
-          const da = Math.abs(haversineKm(from, a) + haversineKm(a, to) - dist);
-          const db = Math.abs(haversineKm(from, b) + haversineKm(b, to) - dist);
-          return da - db;
-        })
+      KERALA_PLACES.filter(
+        (p) => p.id !== from.id && p.id !== to.id && p.lat < north.lat - 0.35 && p.lat > south.lat + 0.35
+      )
+        .sort(
+          (a, b) =>
+            Math.abs(haversineKm(from, a) + haversineKm(a, to) - dist) -
+            Math.abs(haversineKm(from, b) + haversineKm(b, to) - dist)
+        )
         .slice(0, dist > 260 ? 2 : 1)
         .sort((a, b) => (from.lat > to.lat ? b.lat - a.lat : a.lat - b.lat))
         .forEach((mid) => stops.push(mid));
     }
-
     stops.push(to);
-    activateRoute('custom', `${from.name} → ${to.name}`, stops);
+    state.customRouteStops = stops;
+
+    const pts = buildSmoothPath(stops);
+    L.polyline(pts, { color: '#144536', weight: 9, opacity: 0.2, lineCap: 'round', interactive: false }).addTo(routeLayer);
+    L.polyline(pts, { color: '#c8923a', weight: 4, opacity: 0.96, lineCap: 'round', className: 'animated-route-line', interactive: false }).addTo(routeLayer);
+
+    const stats = estimateRoadStats(stops);
+    routeBannerTitle.textContent = `${from.shortName} → ${to.shortName}`;
+    routeDayLabel.classList.add('hidden');
+    dayNavControls.classList.add('hidden');
+    routeDistance.textContent = `~${stats.km} km`;
+    routeTime.textContent = `~${stats.hoursText}`;
+    routeStops.textContent = `${stops.length} stops`;
+    openGmapsRoute.href = buildGmapsRouteUrl(stops);
+    playRouteBtn.classList.remove('hidden');
+    routeBanner.classList.remove('hidden');
+
+    renderItinerariesList();
+    renderLegend();
+    renderMarkers(getFilteredPlaces());
+
+    map.flyToBounds(L.latLngBounds(stops.map((s) => [s.lat, s.lng])), {
+      padding: isMobile() ? [48, 72] : [64, 68],
+      duration: 0.95,
+    });
+
+    playRouteBtn.onclick = () => {
+      if (state.isAnimating) stopRouteAnimation();
+      else startRouteAnimation(pts);
+    };
+    setTimeout(() => startRouteAnimation(pts), 500);
+    if (isMobile()) setSheetMode('collapsed');
+  }
+
+  function selectPlace(id, { openTab = true, pan = true } = {}) {
+    const place = placesById[id];
+    if (!place) return;
+    state.selectedId = id;
+    renderDetail(place);
+    renderPlaces();
+
+    if (openTab) {
+      switchTab('detail');
+      if (isMobile() && state.sheetMode === 'collapsed') setSheetMode('normal');
+    }
+
+    if (pan) {
+      map.flyTo([place.lat, place.lng], Math.max(map.getZoom(), 9), { duration: 0.85 });
+    }
+  }
+
+  function populateDropdowns() {
+    const opts = KERALA_PLACES.map(
+      (p) => `<option value="${p.id}">${p.shortName} (${p.district})</option>`
+    ).join('');
+    routeFrom.innerHTML = opts;
+    routeTo.innerHTML = opts;
+    routeFrom.value = 'fort-kochi';
+    routeTo.value = 'alleppey';
+
+    foodPlaceFilter.innerHTML =
+      `<option value="all">All Kerala — Top Rated First</option>` +
+      KERALA_PLACES.map((p) => `<option value="${p.id}">${p.shortName} (${p.district})</option>`).join('');
   }
 
   function fitAllKerala() {
-    const bounds = L.latLngBounds(KERALA_PLACES.map((p) => [p.lat, p.lng]));
-    map.flyToBounds(bounds, { padding: [44, 44], duration: 0.9 });
+    map.flyToBounds(L.latLngBounds(KERALA_PLACES.map((p) => [p.lat, p.lng])), {
+      padding: [42, 42],
+      duration: 0.85,
+    });
   }
 
-  // ---- Event Listeners ----
+  // ---- Events ----
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       switchTab(btn.dataset.tab);
       if (isMobile() && state.sheetMode === 'collapsed') setSheetMode('normal');
     });
+  });
+
+  durationChips.querySelectorAll('.chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      state.tierFilter = chip.dataset.tier;
+      durationChips.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      renderItinerariesList();
+    });
+  });
+
+  foodPlaceFilter.addEventListener('change', (e) => {
+    state.foodPlaceFilter = e.target.value;
+    renderFoodTab();
   });
 
   searchInput.addEventListener('input', (e) => {
@@ -786,6 +1092,21 @@
   closeRouteBanner.addEventListener('click', clearActiveRoute);
   fitAllBtn.addEventListener('click', fitAllKerala);
 
+  prevDayBtn.addEventListener('click', () => {
+    if (state.activeItineraryId && state.activeDayIndex > -1) {
+      openItinerary(state.activeItineraryId, state.activeDayIndex - 1);
+    }
+  });
+  nextDayBtn.addEventListener('click', () => {
+    const itin = ITINERARIES.find((i) => i.id === state.activeItineraryId);
+    if (itin && state.activeDayIndex < itin.days.length - 1) {
+      openItinerary(itin.id, state.activeDayIndex + 1);
+    }
+  });
+  allDaysBtn.addEventListener('click', () => {
+    if (state.activeItineraryId) openItinerary(state.activeItineraryId, -1);
+  });
+
   layerToggleBtn.addEventListener('click', () => {
     map.removeLayer(tileLayers[state.layerIndex].layer);
     state.layerIndex = (state.layerIndex + 1) % tileLayers.length;
@@ -807,14 +1128,14 @@
   });
 
   // ---- Boot ----
-  renderChipsAndLegend();
-  populateRouteDropdowns();
-  renderCuratedRoutes();
+  tripCount.textContent = ITINERARIES.length;
+  populateDropdowns();
+  renderCategoryChips();
+  renderLegend();
+  renderItinerariesList();
+  renderFoodTab();
   renderDetail(placesById['alleppey']);
   renderPlaces();
 
-  // Gently frame Kerala once loaded, and preview the Classic South route subtly if desktop
-  setTimeout(() => {
-    fitAllKerala();
-  }, 150);
+  setTimeout(() => fitAllKerala(), 150);
 })();

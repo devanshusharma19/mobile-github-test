@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Kerala Travel Atlas — Interactive Map, Routes &amp; Tourist Guide</title>
+    <title>Kerala Travel Atlas — Day-by-Day Itineraries, Map &amp; Food Guide</title>
     <meta
       name="description"
-      content="Explore 16 iconic tourist destinations across Kerala with an interactive map, animated scenic routes, highlights, best times to visit, and how to reach each place."
+      content="Explore 16 iconic Kerala destinations with 7 day-by-day interactive map itineraries, animated routes, local food guides with Google ratings, sight highlights, and how to reach."
     />
     <meta name="theme-color" content="#144536" />
     <link
@@ -57,7 +57,7 @@
           </div>
           <div class="brand-text">
             <h1>Kerala Atlas</h1>
-            <p class="subtitle">God&apos;s Own Country &middot; Interactive Map</p>
+            <p class="subtitle">Itineraries &middot; Routes &middot; Local Food</p>
           </div>
         </div>
 
@@ -93,8 +93,8 @@
 
       <!-- Main Split Workspace -->
       <main class="workspace">
-        <!-- Sidebar (Desktop) / Bottom Sheet (Mobile) -->
-        <aside class="panel" id="sidePanel" aria-label="Destinations and routes">
+        <!-- Sidebar (Laptop/Tablet) / Bottom Sheet (Mobile) -->
+        <aside class="panel" id="sidePanel" aria-label="Destinations, itineraries, and food">
           <button
             type="button"
             class="sheet-handle"
@@ -128,7 +128,19 @@
               class="tab-btn"
               data-tab="routes"
             >
-              <span>Routes</span>
+              <span>Trips</span>
+              <span class="tab-count" id="tripCount">7</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="tabFood"
+              id="tabBtnFood"
+              class="tab-btn"
+              data-tab="food"
+            >
+              <span>Food</span>
             </button>
             <button
               type="button"
@@ -154,53 +166,84 @@
                 <input
                   type="search"
                   id="searchInput"
-                  placeholder="Search Munnar, beaches, backwaters..."
+                  placeholder="Search Munnar, forts, food, beaches..."
                   autocomplete="off"
                 />
                 <button type="button" id="clearSearchBtn" class="clear-btn hidden" aria-label="Clear search">&times;</button>
               </div>
 
               <div class="chip-row" id="categoryChips" aria-label="Filter by category"></div>
-
               <div class="cards-list" id="placesList" aria-live="polite"></div>
             </section>
 
-            <!-- ROUTES TAB -->
+            <!-- DAY-BY-DAY ITINERARIES TAB -->
             <section id="tabRoutes" class="tab-pane" role="tabpanel" aria-labelledby="tabBtnRoutes">
-              <div class="route-planner-card">
-                <div class="section-heading-row">
-                  <h2>Custom Route Planner</h2>
-                  <button type="button" class="text-btn" id="clearRouteBtn">Clear</button>
-                </div>
-                <p class="muted-small">Pick any two places in Kerala to animate the route, distance, and travel time.</p>
-
-                <div class="route-select-group">
-                  <div class="select-field">
-                    <label for="routeFrom">From</label>
-                    <select id="routeFrom"></select>
-                  </div>
-                  <button type="button" class="swap-btn" id="swapRouteBtn" title="Swap start and end" aria-label="Swap start and end">
-                    &#8645;
-                  </button>
-                  <div class="select-field">
-                    <label for="routeTo">To</label>
-                    <select id="routeTo"></select>
-                  </div>
-                </div>
-
-                <button type="button" class="primary-btn full-width" id="plotCustomRouteBtn">
-                  Show Animated Route
-                </button>
+              <div class="chip-row duration-chips" id="durationChips" aria-label="Filter itineraries by duration">
+                <button type="button" class="chip active" data-tier="all">All Trips (7)</button>
+                <button type="button" class="chip" data-tier="3-4">3–4 Days</button>
+                <button type="button" class="chip" data-tier="5-6">5–6 Days</button>
+                <button type="button" class="chip" data-tier="7+">7–10 Days</button>
               </div>
 
-              <div class="section-divider">
-                <span>Curated Kerala Circuits</span>
-              </div>
+              <!-- Active Itinerary Day-by-Day View (shown when user picks an itinerary) -->
+              <div id="activeItineraryBox" class="hidden"></div>
 
-              <div class="routes-list" id="curatedRoutesList"></div>
+              <!-- Itineraries List -->
+              <div class="routes-list" id="itinerariesList"></div>
+
+              <!-- Collapsible Custom Route Planner -->
+              <details class="custom-route-accordion" id="customRouteDetails">
+                <summary>
+                  <span>Build Custom From &rarr; To Route</span>
+                  <span class="chev" aria-hidden="true">&#9662;</span>
+                </summary>
+                <div class="route-planner-inner">
+                  <p class="muted-small">Pick any two places in Kerala to animate a custom route with distance and drive time.</p>
+                  <div class="route-select-group">
+                    <div class="select-field">
+                      <label for="routeFrom">From</label>
+                      <select id="routeFrom"></select>
+                    </div>
+                    <button type="button" class="swap-btn" id="swapRouteBtn" title="Swap start and end" aria-label="Swap start and end">
+                      &#8645;
+                    </button>
+                    <div class="select-field">
+                      <label for="routeTo">To</label>
+                      <select id="routeTo"></select>
+                    </div>
+                  </div>
+                  <div class="planner-btn-row">
+                    <button type="button" class="primary-btn" id="plotCustomRouteBtn">Show Route</button>
+                    <button type="button" class="secondary-btn" id="clearRouteBtn">Clear</button>
+                  </div>
+                </div>
+              </details>
             </section>
 
-            <!-- PLACE DETAIL TAB -->
+            <!-- FOOD GUIDE TAB -->
+            <section id="tabFood" class="tab-pane" role="tabpanel" aria-labelledby="tabBtnFood">
+              <div class="food-hero">
+                <img src="assets/food.jpg" alt="Traditional Kerala Sadya feast served on a banana leaf" />
+                <div class="food-hero-overlay">
+                  <span class="detail-meta-pill">Culinary Map</span>
+                  <h2>Best Food Across Kerala</h2>
+                  <p>Location-wise dishes &amp; Google-rated iconic eateries</p>
+                </div>
+              </div>
+
+              <div class="rating-note">
+                Ratings shown reflect <strong>Google Maps snapshots</strong> collected for iconic eateries. Tap <strong>Reviews &#8599;</strong> on any spot for live Google Maps scores, photos &amp; latest diner reviews.
+              </div>
+
+              <div class="food-filter-row">
+                <label for="foodPlaceFilter" class="sr-only">Filter by location</label>
+                <select id="foodPlaceFilter"></select>
+              </div>
+
+              <div id="foodList" class="food-list" aria-live="polite"></div>
+            </section>
+
+            <!-- PLACE DETAIL / GUIDE TAB -->
             <section id="tabDetail" class="tab-pane" role="tabpanel" aria-labelledby="tabBtnDetail">
               <div id="detailContent"></div>
             </section>
@@ -211,19 +254,27 @@
         <section class="map-stage" aria-label="Interactive map of Kerala">
           <div id="map"></div>
 
-          <!-- Active Route Floating Summary Bar -->
+          <!-- Active Route / Day-by-Day Floating Bar -->
           <div class="route-banner hidden" id="routeBanner" role="status" aria-live="polite">
-            <div class="route-banner-info">
-              <div class="route-banner-title" id="routeBannerTitle">Route</div>
-              <div class="route-banner-stats">
-                <span id="routeDistance">0 km</span>
-                <span class="dot-sep">&bull;</span>
-                <span id="routeTime">0 hrs</span>
-                <span class="dot-sep">&bull;</span>
-                <span id="routeStops">0 stops</span>
+            <div class="route-banner-top">
+              <div class="route-banner-info">
+                <div class="route-banner-title" id="routeBannerTitle">Route</div>
+                <div class="route-banner-stats">
+                  <span id="routeDayLabel" class="day-pill hidden">All Days</span>
+                  <span id="routeDistance">0 km</span>
+                  <span id="routeTime">0 hrs</span>
+                  <span id="routeStops">0 stops</span>
+                </div>
               </div>
+              <button type="button" class="banner-close" id="closeRouteBanner" aria-label="Clear active route">&times;</button>
             </div>
+
             <div class="route-banner-actions">
+              <div class="day-nav-controls hidden" id="dayNavControls">
+                <button type="button" class="banner-btn ghost-btn" id="prevDayBtn" aria-label="Previous day">&larr; Prev</button>
+                <button type="button" class="banner-btn ghost-btn" id="allDaysBtn">All Days</button>
+                <button type="button" class="banner-btn ghost-btn" id="nextDayBtn" aria-label="Next day">Next &rarr;</button>
+              </div>
               <button type="button" class="banner-btn play-btn" id="playRouteBtn" title="Animate trip along route" aria-label="Animate trip along route">
                 &#9654; Play
               </button>
@@ -237,11 +288,10 @@
               >
                 Maps &#8599;
               </a>
-              <button type="button" class="banner-close" id="closeRouteBanner" aria-label="Clear active route">&times;</button>
             </div>
           </div>
 
-          <!-- Quick Legend Floating Pill -->
+          <!-- Quick Legend / Day Color Legend -->
           <div class="map-legend" id="mapLegend" aria-label="Map categories legend"></div>
         </section>
       </main>
