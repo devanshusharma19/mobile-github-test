@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Kerala Travel Atlas — Automated End-to-End Test Suite (TC-01 through TC-16)
+Kerala & Incredible India Travel Atlas — Automated End-to-End Test Suite (TC-01 through TC-20)
 Run from repo root: python3 tests/test_e2e.py
 """
 
@@ -56,19 +56,21 @@ def run_suite():
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         assert "https://devanshusharma19.github.io/mobile-github-test/" in readme, "README missing live Pages link"
 
-        prod_files = ["index.html", "styles.css", "data.js", "app.js"]
+        data_files = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "data").glob("*.js"))
+        prod_files = ["index.html", "styles.css", "data.js", "app.js"] + data_files
+        combined_asset_txt = ""
         for fn in prod_files:
             txt = (ROOT / fn).read_text(encoding="utf-8")
             assert "localhost" not in txt.lower(), f"{fn} contains localhost reference"
             assert "basemaps.cartocdn.com" not in txt.lower(), f"{fn} still references CARTO tiles"
+            combined_asset_txt += "\n" + txt
 
-        data_txt = (ROOT / "data.js").read_text(encoding="utf-8")
-        referenced_assets = sorted(set(re.findall(r"assets/[A-Za-z0-9_.-]+", data_txt + (ROOT / "index.html").read_text(encoding="utf-8"))))
-        assert len(referenced_assets) >= 12, f"Expected >= 12 assets, found {len(referenced_assets)}"
+        referenced_assets = sorted(set(re.findall(r"assets/[A-Za-z0-9_.-]+", combined_asset_txt)))
+        assert len(referenced_assets) >= 24, f"Expected >= 24 assets, found {len(referenced_assets)}"
         for rel in referenced_assets:
             assert (ROOT / rel).exists(), f"Missing asset file: {rel}"
 
-        record("TC-15", "Static Pages Readiness", True, f"{len(referenced_assets)} assets verified")
+        record("TC-15", "Static Pages Readiness", True, f"{len(referenced_assets)} assets & {len(prod_files)} files verified")
     except Exception as e:
         record("TC-15", "Static Pages Readiness", False, str(e))
 
@@ -482,6 +484,136 @@ def run_suite():
                 record("TC-16", "Hide Map Mode Interactivity & Scrolling", True, "Mobile + Laptop bounds, scroll, clicks & route reveal")
             except Exception as e:
                 record("TC-16", "Hide Map Mode Interactivity & Scrolling", False, str(e))
+
+            # ---- TC-17: Multi-State Registry & Data Depth ----
+            try:
+                page.set_viewport_size({"width": 1280, "height": 720})
+                page.goto(base_url, wait_until="domcontentloaded", timeout=20000)
+                page.wait_for_selector("#stateSelect", timeout=10000)
+
+                expected_states = ["kerala", "rajasthan", "goa", "himachal", "tamilnadu", "uttarakhand", "karnataka", "maharashtra"]
+                option_vals = page.evaluate("""() => Array.from(document.querySelectorAll('#stateSelect option')).map(o => o.value)""")
+                for st in expected_states:
+                    assert st in option_vals, f"Missing state option: {st}"
+
+                depth = page.evaluate("""() => {
+                    const summary = {};
+                    const missingFood = [];
+                    for (const id of Object.keys(INDIA_STATES)) {
+                        const s = INDIA_STATES[id];
+                        const hasRoad = s.itineraries.some(it => it.travelMode === 'road');
+                        const hasBus = s.itineraries.some(it => it.travelMode === 'bus');
+                        let dayCount = 0;
+                        for (const it of s.itineraries) {
+                            for (const d of it.days) {
+                                dayCount++;
+                                const fs = d.foodStop;
+                                if (!fs || !fs.stopAt || !fs.veg || !fs.nonVeg || !fs.query) {
+                                    missingFood.push(`${id}:${it.id}:D${d.day}`);
+                                }
+                            }
+                        }
+                        summary[id] = { places: s.places.length, trips: s.itineraries.length, days: dayCount, hasRoad, hasBus };
+                    }
+                    return { summary, missingFood };
+                }""")
+                assert not depth["missingFood"], f"Missing Veg/Non-Veg food stops: {depth['missingFood']}"
+                total_places = 0
+                total_trips = 0
+                for st in expected_states:
+                    info = depth["summary"][st]
+                    assert info["places"] >= 6, f"{st} has only {info['places']} places"
+                    assert info["trips"] >= 3, f"{st} has only {info['trips']} itineraries"
+                    assert info["hasRoad"] and info["hasBus"], f"{st} missing road or bus itinerary"
+                    total_places += info["places"]
+                    total_trips += info["trips"]
+
+                record("TC-17", "Multi-State Registry & Data Depth", True, f"8 states, {total_places} places, {total_trips} itineraries")
+            except Exception as e:
+                record("TC-17", "Multi-State Registry & Data Depth", False, str(e))
+
+            # ---- TC-18: Dynamic State Theme & Branding ----
+            try:
+                def get_theme():
+                    return page.evaluate("""() => ({
+                        primary: getComputedStyle(document.documentElement).getPropertyValue('--emerald-900').trim(),
+                        meta: document.querySelector('meta[name="theme-color"]').getAttribute('content'),
+                        h1: document.querySelector('.brand-text h1').textContent.trim(),
+                        title: document.title,
+                        hash: location.hash,
+                        foodHero: document.querySelector('.food-hero img').getAttribute('src'),
+                    })""")
+
+                k_theme = get_theme()
+                page.select_option("#stateSelect", "rajasthan")
+                page.wait_for_timeout(300)
+                r_theme = get_theme()
+                assert r_theme["primary"] != k_theme["primary"], "Theme color did not change for Rajasthan"
+                assert "Rajasthan" in r_theme["h1"] and "Rajasthan" in r_theme["title"]
+                assert r_theme["hash"] == "#rajasthan", f"Expected #rajasthan hash, got {r_theme['hash']}"
+                assert r_theme["foodHero"] != k_theme["foodHero"], "Food hero image should update for Rajasthan"
+
+                page.select_option("#stateSelect", "goa")
+                page.wait_for_timeout(300)
+                g_theme = get_theme()
+                assert g_theme["primary"] != r_theme["primary"], "Theme color did not change for Goa"
+                assert "Goa" in g_theme["h1"] and g_theme["hash"] == "#goa"
+
+                page.select_option("#stateSelect", "himachal")
+                page.wait_for_timeout(250)
+                h_theme = get_theme()
+                assert h_theme["primary"] != g_theme["primary"], "Theme color did not change for Himachal"
+                assert "Himachal" in h_theme["h1"]
+
+                record("TC-18", "Dynamic State Theme & Branding", True, f"{k_theme['primary']} -> {r_theme['primary']} -> {g_theme['primary']} -> {h_theme['primary']}")
+            except Exception as e:
+                record("TC-18", "Dynamic State Theme & Branding", False, str(e))
+
+            # ---- TC-19: Cross-State Data, Routing & PDF Isolation ----
+            try:
+                page.select_option("#stateSelect", "rajasthan")
+                page.wait_for_timeout(350)
+                assert page.locator("#placesList .place-card").count() == 8
+                assert "Jaipur" in page.locator("#placesList").inner_text()
+                assert "Alleppey" not in page.locator("#placesList").inner_text()
+
+                page.click("#tabBtnRoutes")
+                page.wait_for_selector("#itinerariesList .itinerary-card", timeout=5000)
+                first_itin = page.locator("#itinerariesList .itinerary-card").first
+                first_itin.click()
+                page.wait_for_selector("#activeVehicleRotator svg", timeout=10000)
+                page.click("#exportPdfBtn")
+                page.wait_for_timeout(250)
+                pr_txt = page.locator("#printReport").inner_text()
+                assert "Rajasthan" in pr_txt and "[VEG]" in pr_txt and "[NON-VEG]" in pr_txt
+
+                # Switch back to Kerala -> route clears cleanly
+                page.select_option("#stateSelect", "kerala")
+                page.wait_for_timeout(300)
+                assert page.locator("#routeBanner.hidden").count() == 1, "Active route should clear on state switch"
+                assert page.locator("#placesList .place-card").count() == 16
+
+                record("TC-19", "Cross-State Isolation & PDF", True, "Rajasthan routes/PDF isolated & Kerala restored")
+            except Exception as e:
+                record("TC-19", "Cross-State Isolation & PDF", False, str(e))
+
+            # ---- TC-20: Multi-State Responsive Header Fit ----
+            try:
+                for label, vp in [("Laptop", {"width": 1280, "height": 720}), ("Tablet", {"width": 768, "height": 1024}), ("Mobile", {"width": 390, "height": 844})]:
+                    page.set_viewport_size(vp)
+                    page.wait_for_timeout(250)
+                    overflow = page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1")
+                    assert not overflow, f"{label}: horizontal overflow with state selector"
+                    sel_box = page.locator("#stateSelect").bounding_box()
+                    tb_box = page.locator("#topBar").bounding_box()
+                    toggle_box = page.locator("#toggleMapBtn").bounding_box()
+                    assert sel_box and tb_box and toggle_box, f"{label}: missing header element box"
+                    assert sel_box["x"] + sel_box["width"] <= tb_box["x"] + tb_box["width"] + 2, f"{label}: stateSelect clipped outside header"
+                    assert not rects_overlap(sel_box, toggle_box), f"{label}: stateSelect overlaps Hide Map button"
+
+                record("TC-20", "Multi-State Responsive Header Fit", True, "Clean header across Laptop, Tablet & Mobile")
+            except Exception as e:
+                record("TC-20", "Multi-State Responsive Header Fit", False, str(e))
 
             browser.close()
     finally:

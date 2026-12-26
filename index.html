@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Kerala Travel Atlas — Road Trips, Bus Itineraries, Real Routes &amp; Food Guide</title>
+    <title>Kerala Travel Atlas — Incredible India Road Trips, Bus Itineraries &amp; Food Guide</title>
     <meta
       name="description"
-      content="Explore 16 iconic Kerala destinations with 9 road-trip and KSRTC bus itineraries, real road routes with animated vehicle tracking, Veg & Non-Veg food stops, Google ratings, and PDF export."
+      content="Explore 8 top Indian tourist states—Kerala, Rajasthan, Goa, Himachal, Tamil Nadu, Uttarakhand, Karnataka & Maharashtra—with dynamic state themes, road & bus itineraries, real routes, Veg & Non-Veg food stops, Google ratings, and PDF export."
     />
     <meta name="theme-color" content="#144536" />
     <link
@@ -56,12 +56,29 @@
             </svg>
           </div>
           <div class="brand-text">
-            <h1>Kerala Atlas</h1>
-            <p class="subtitle">Road Trips &middot; Bus &middot; Food</p>
+            <h1 id="brandTitle">Kerala Atlas</h1>
+            <p class="subtitle" id="brandSubtitle">Road Trips &middot; Bus &amp; Boat &middot; Food</p>
           </div>
         </div>
 
         <div class="top-actions">
+          <label for="stateSelect" class="sr-only">Choose Indian state</label>
+          <select
+            id="stateSelect"
+            class="state-select"
+            aria-label="Choose Indian state"
+            title="Switch state and theme"
+          >
+            <option value="kerala">Kerala</option>
+            <option value="rajasthan">Rajasthan</option>
+            <option value="goa">Goa</option>
+            <option value="himachal">Himachal</option>
+            <option value="tamilnadu">Tamil Nadu</option>
+            <option value="uttarakhand">Uttarakhand</option>
+            <option value="karnataka">Karnataka</option>
+            <option value="maharashtra">Maharashtra</option>
+          </select>
+
           <button
             type="button"
             class="icon-pill map-toggle-btn"
@@ -81,8 +98,8 @@
             type="button"
             class="icon-pill"
             id="fitAllBtn"
-            title="Show full Kerala map"
-            aria-label="Show full Kerala map"
+            title="Show full state map"
+            aria-label="Show full state map"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
@@ -245,11 +262,11 @@
             <!-- FOOD GUIDE TAB -->
             <section id="tabFood" class="tab-pane" role="tabpanel" aria-labelledby="tabBtnFood">
               <div class="food-hero">
-                <img src="assets/food.jpg" alt="Traditional Kerala Sadya feast served on a banana leaf" />
+                <img id="foodHeroImg" src="assets/food.jpg" alt="Traditional Kerala Sadya feast served on a banana leaf" />
                 <div class="food-hero-overlay">
                   <span class="detail-meta-pill">Culinary Map</span>
-                  <h2>Best Food Across Kerala</h2>
-                  <p>Location-wise Veg &amp; Non-Veg dishes &amp; Google-rated spots</p>
+                  <h2 id="foodHeroTitle">Best Food Across Kerala</h2>
+                  <p id="foodHeroSub">Location-wise Veg &amp; Non-Veg dishes &amp; Google-rated spots</p>
                 </div>
               </div>
 
@@ -273,7 +290,7 @@
         </aside>
 
         <!-- Interactive Map Area -->
-        <section class="map-stage" id="mapStage" aria-label="Interactive map of Kerala">
+        <section class="map-stage" id="mapStage" aria-label="Interactive travel map">
           <div id="map"></div>
 
           <!-- Active Route / Day Stepper Floating Bar -->
@@ -330,6 +347,14 @@
       crossorigin=""
     ></script>
     <script src="data.js"></script>
+    <script src="data/rajasthan.js"></script>
+    <script src="data/goa.js"></script>
+    <script src="data/himachal.js"></script>
+    <script src="data/tamilnadu.js"></script>
+    <script src="data/uttarakhand.js"></script>
+    <script src="data/karnataka.js"></script>
+    <script src="data/maharashtra.js"></script>
+    <script src="data/states-index.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

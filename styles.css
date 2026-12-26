@@ -92,12 +92,13 @@ a {
   align-items: center;
   justify-content: space-between;
   padding: 0 18px;
-  background: linear-gradient(135deg, var(--emerald-950) 0%, var(--emerald-900) 65%, #1d5744 100%);
+  background: linear-gradient(135deg, var(--emerald-950) 0%, var(--emerald-900) 65%, var(--emerald-800) 100%);
   color: #f8f5ee;
   box-shadow: 0 3px 16px rgba(12, 43, 34, 0.22);
   z-index: 1100;
   position: relative;
   overflow: hidden;
+  transition: background 0.35s ease;
 }
 
 .top-bar::after {
@@ -580,6 +581,8 @@ a {
   border: 1px solid var(--emerald-100);
   padding: 2px 8px;
   border-radius: 99px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .itinerary-card h3 {
@@ -1739,21 +1742,46 @@ a {
   }
 
   .top-bar {
-    padding: 0 12px;
+    padding: 0 10px;
     height: 56px;
+    gap: 6px;
+  }
+
+  .brand {
+    min-width: 0;
+    gap: 8px;
   }
 
   .brand-mark {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  .brand-text {
+    min-width: 0;
   }
 
   .brand-text h1 {
-    font-size: 1.06rem;
+    font-size: 0.96rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .subtitle {
-    font-size: 0.64rem;
+    display: none;
+  }
+
+  .top-actions {
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .state-select {
+    max-width: 102px;
+    padding: 5px 22px 5px 8px;
+    font-size: 0.72rem;
   }
 
   .btn-label {
@@ -1761,7 +1789,7 @@ a {
   }
 
   .icon-pill {
-    padding: 7px 9px;
+    padding: 7px 8px;
   }
 
   .panel {
@@ -2315,5 +2343,88 @@ a {
     color: #4c5b54;
     word-break: break-all;
   }
+
+  .pr-header {
+    border-bottom-color: var(--emerald-900);
+  }
+  .pr-kicker {
+    color: var(--gold-600);
+  }
+  .pr-header h1,
+  .pr-day-head h3 {
+    color: var(--emerald-950);
+  }
+  .pr-tip {
+    background: var(--emerald-50);
+    border-left-color: var(--emerald-900);
+  }
 }
+
+/* =====================================================
+   Multi-State Selector Pill & Theme Accent Styling
+   ===================================================== */
+
+.state-select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 32px;
+  padding: 0 28px 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background-color: rgba(255, 255, 255, 0.14);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23fffdf8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  color: #fffdf8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  backdrop-filter: blur(8px);
+  transition: background-color var(--transition), border-color var(--transition);
+}
+
+.state-select:hover,
+.state-select:focus {
+  background-color: rgba(255, 255, 255, 0.24);
+  border-color: var(--gold-200);
+}
+
+.state-select option {
+  color: #1b2420;
+  background: #ffffff;
+  font-weight: 600;
+}
+
+@media (max-width: 440px) {
+  .brand-mark {
+    display: none;
+  }
+
+  .brand-text h1 {
+    font-size: 0.9rem;
+  }
+
+  .state-select {
+    max-width: 118px;
+    padding: 0 21px 0 8px;
+    font-size: 0.71rem;
+    background-position: right 6px center;
+  }
+}
+
+.tab-btn::after,
+.chip.active,
+.active-itin-header,
+.transport-tip-box,
+.mode-tag.road {
+  transition: background 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+}
+
+.mode-tag.road {
+  background: var(--emerald-100);
+  color: var(--emerald-900);
+  border-color: var(--emerald-100);
+}
+
 

@@ -8,6 +8,10 @@ const CATEGORY_META = {
   wildlife: { label: 'Wildlife', color: '#4c7c3b', short: 'Wildlife' },
   heritage: { label: 'Heritage', color: '#9a6b2f', short: 'Heritage' },
   waterfall: { label: 'Waterfall', color: '#2b6cb0', short: 'Waterfalls' },
+  desert: { label: 'Desert', color: '#c87d2e', short: 'Desert' },
+  temple: { label: 'Temple', color: '#a63a50', short: 'Temples' },
+  lake: { label: 'Lake', color: '#1d6f8a', short: 'Lakes' },
+  mountain: { label: 'Mountain', color: '#3b5978', short: 'Mountains' },
 };
 
 const DAY_COLORS = [

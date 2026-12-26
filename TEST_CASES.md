@@ -24,6 +24,10 @@
 | **TC-14** | Map Tiles & Layer Switch | Default basemap uses free no-key **Esri World Topo Map** (no `"API KEY REQUIRED"` URLs/CARTO dependency), and layer switcher cycles `Map → Satellite → Street → Map` | Laptop |
 | **TC-15** | Static Pages Readiness | `.nojekyll` exists, `README.md` includes live GitHub Pages URL, all local image/CSS/JS paths resolve with exact casing, and zero hardcoded `localhost` URLs in production files | Static |
 | **TC-16** | Hide Map Mode Interactivity | With `Hide Map` active, `#sidePanel` stays inside `.workspace` right below `#topBar`, tabs & cards are visible and clickable, `#panelScroll` scrolls cleanly, clicking a place card opens Guide, clicking a Day card selects that day, and `Start Route Here` / `Show Real Road` automatically reveals the map | Laptop + Mobile |
+| **TC-17** | Multi-State Registry & Data Depth | All 8 states (`Kerala`, `Rajasthan`, `Goa`, `Himachal Pradesh`, `Tamil Nadu`, `Uttarakhand`, `Karnataka`, `Maharashtra`) are selectable in `#stateSelect`, each with >= 6 destinations, >= 3 itineraries (both Road Trip & Bus), Food spots, and Veg & Non-Veg stops on **every single day** | Static + DOM |
+| **TC-18** | Dynamic State Theme & Branding | Switching states updates CSS custom properties (`--emerald-900`), `<meta name="theme-color">`, `document.title`, header `<h1>` (`Rajasthan Atlas`, `Goa Atlas`, etc.), subtitle, URL hash (`#rajasthan`), and Food hero image | Laptop |
+| **TC-19** | Cross-State Isolation & PDF | Switching states resets active route/search/filters, repopulates Explore cards, Trip cards, Food tab spots, Custom Route dropdowns, plots route inside the new state, and exports a state-accurate PDF report | Laptop |
+| **TC-20** | Multi-State Responsive Header | State selector fits cleanly inside `#topBar` without horizontal overflow or overlapping `Hide Map` / `Full Map` / `Map` buttons across Laptop (`1280×720`), Tablet (`768×1024`), and Mobile (`390×844`) | Laptop, Tablet, Mobile |
 
 ## How to Run Locally
 
@@ -31,4 +35,4 @@
 python3 tests/test_e2e.py
 ```
 
-The script automatically starts a local static server on an available port, runs all 16 end-to-end checks in headless Chromium, prints a PASS/FAIL summary for each test case, and exits with code `0` only if every single test passes.
+The script automatically starts a local static server on an available port, runs all 20 end-to-end checks in headless Chromium, prints a PASS/FAIL summary for each test case, and exits with code `0` only if every single test passes.

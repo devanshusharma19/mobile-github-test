@@ -1,10 +1,25 @@
-/* Kerala Travel Atlas — Real Road Routing (OSRM), Rotating Car/Bus,
-   Road/Bus Itineraries, Veg/Non-Veg Food Stops, Hide Map Mode & PDF Export */
+/* Incredible India Travel Atlas — 8 States, Dynamic Themes, Real Road Routing (OSRM),
+   Rotating Car/Bus, Road/Bus Itineraries, Veg/Non-Veg Food Stops, Hide Map Mode & PDF Export */
 
 (function () {
   'use strict';
 
+  const DEFAULT_STATE_ID = 'kerala';
+
+  function resolveInitialStateId() {
+    const hashId = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
+    if (hashId && INDIA_STATES[hashId]) return hashId;
+    try {
+      const saved = window.localStorage.getItem('indiaAtlasState');
+      if (saved && INDIA_STATES[saved]) return saved;
+    } catch (_) {
+      // Ignore storage errors in restricted contexts
+    }
+    return DEFAULT_STATE_ID;
+  }
+
   const state = {
+    activeStateId: resolveInitialStateId(),
     category: 'all',
     search: '',
     selectedId: null,
@@ -22,14 +37,18 @@
     routeRequestSeq: 0,
   };
 
-  const placesById = Object.fromEntries(KERALA_PLACES.map((p) => [p.id, p]));
+  function getCurrentState() {
+    return INDIA_STATES[state.activeStateId] || INDIA_STATES[DEFAULT_STATE_ID];
+  }
+
+  let placesById = Object.fromEntries(getCurrentState().places.map((p) => [p.id, p]));
   const roadCache = new Map();
 
   // ---- Map Initialization ----
   const map = L.map('map', {
     center: [10.42, 76.28],
     zoom: 7,
-    minZoom: 6,
+    minZoom: 5,
     maxZoom: 16,
     zoomControl: false,
     scrollWheelZoom: true,
@@ -61,15 +80,23 @@
   ];
   tileLayers[0].layer.addTo(map);
 
-  L.polygon(KERALA_BOUNDARY, {
-    color: '#1b5e4a',
-    weight: 2,
-    opacity: 0.42,
-    fillColor: '#2b7a60',
-    fillOpacity: 0.06,
-    dashArray: '5 6',
-    interactive: false,
-  }).addTo(map);
+  let stateBoundaryLayer = null;
+  function renderStateBoundary(st) {
+    if (stateBoundaryLayer) {
+      map.removeLayer(stateBoundaryLayer);
+      stateBoundaryLayer = null;
+    }
+    stateBoundaryLayer = L.polygon(st.boundary, {
+      color: st.theme['--emerald-800'] || '#1b5e4a',
+      weight: 2,
+      opacity: 0.45,
+      fillColor: st.theme['--emerald-600'] || '#2b7a60',
+      fillOpacity: 0.06,
+      dashArray: '5 6',
+      interactive: false,
+    }).addTo(map);
+  }
+  renderStateBoundary(getCurrentState());
 
   const markersLayer = L.layerGroup().addTo(map);
   const routeLayer = L.layerGroup().addTo(map);
@@ -77,6 +104,13 @@
 
   // ---- DOM Refs ----
   const appShell = document.getElementById('appShell');
+  const brandTitle = document.getElementById('brandTitle');
+  const brandSubtitle = document.getElementById('brandSubtitle');
+  const stateSelect = document.getElementById('stateSelect');
+  const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+  const foodHeroImg = document.getElementById('foodHeroImg');
+  const foodHeroTitle = document.getElementById('foodHeroTitle');
+  const foodHeroSub = document.getElementById('foodHeroSub');
   const toggleMapBtn = document.getElementById('toggleMapBtn');
   const toggleMapLabel = document.getElementById('toggleMapLabel');
   const searchInput = document.getElementById('searchInput');
@@ -265,15 +299,21 @@
     return a + diff * t;
   }
 
-  // Directional top-down SVG Car & Bus icons facing North (0°) so rotation matches bearing
+  // Directional top-down SVG Car & Bus icons facing North (0°) themed to active state
   function getVehicleSvg(mode) {
+    const th = getCurrentState().theme;
+    const dark = th['--emerald-950'] || '#0c2b22';
+    const primary = th['--emerald-900'] || '#144536';
+    const gold = th['--gold-500'] || '#f5b942';
+    const goldLight = th['--gold-200'] || '#f2dfb7';
+
     if (mode === 'bus') {
       return `
         <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="10" y="3" width="16" height="30" rx="5" fill="#144536" stroke="#f2dfb7" stroke-width="2"/>
+          <rect x="10" y="3" width="16" height="30" rx="5" fill="${primary}" stroke="${goldLight}" stroke-width="2"/>
           <rect x="12" y="6" width="12" height="5" rx="2" fill="#8fd3c8"/>
-          <rect x="13" y="13.5" width="10" height="5" rx="1.5" fill="#f5b942" fill-opacity="0.9"/>
-          <rect x="13" y="20.5" width="10" height="5" rx="1.5" fill="#f5b942" fill-opacity="0.7"/>
+          <rect x="13" y="13.5" width="10" height="5" rx="1.5" fill="${gold}" fill-opacity="0.95"/>
+          <rect x="13" y="20.5" width="10" height="5" rx="1.5" fill="${gold}" fill-opacity="0.72"/>
           <rect x="12" y="27.5" width="12" height="3" rx="1" fill="#8fd3c8" fill-opacity="0.75"/>
           <circle cx="13" cy="3.5" r="1.4" fill="#fff7b2"/>
           <circle cx="23" cy="3.5" r="1.4" fill="#fff7b2"/>
@@ -281,17 +321,18 @@
     }
     return `
       <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M18 3C13.5 3 11 5.8 10.6 9.5L10 24.5C10 28.5 12.6 32.2 18 32.2C23.4 32.2 26 28.5 26 24.5L25.4 9.5C25 5.8 22.5 3 18 3Z" fill="#f5b942" stroke="#0c2b22" stroke-width="2"/>
-        <path d="M12.7 11.5C14.2 10.4 21.8 10.4 23.3 11.5L22.5 16.2H13.5L12.7 11.5Z" fill="#0c2b22"/>
-        <rect x="13.4" y="17.2" width="9.2" height="6.8" rx="1.8" fill="#144536"/>
-        <path d="M13.5 25.2H22.5L21.9 28.4C20.2 29.2 15.8 29.2 14.1 28.4L13.5 25.2Z" fill="#0c2b22"/>
+        <path d="M18 3C13.5 3 11 5.8 10.6 9.5L10 24.5C10 28.5 12.6 32.2 18 32.2C23.4 32.2 26 28.5 26 24.5L25.4 9.5C25 5.8 22.5 3 18 3Z" fill="${gold}" stroke="${dark}" stroke-width="2"/>
+        <path d="M12.7 11.5C14.2 10.4 21.8 10.4 23.3 11.5L22.5 16.2H13.5L12.7 11.5Z" fill="${dark}"/>
+        <rect x="13.4" y="17.2" width="9.2" height="6.8" rx="1.8" fill="${primary}"/>
+        <path d="M13.5 25.2H22.5L21.9 28.4C20.2 29.2 15.8 29.2 14.1 28.4L13.5 25.2Z" fill="${dark}"/>
         <circle cx="13" cy="4.8" r="1.5" fill="#fffef0"/>
         <circle cx="23" cy="4.8" r="1.5" fill="#fffef0"/>
       </svg>`;
   }
 
   function buildGmapsRouteUrl(stops) {
-    if (stops.length === 1) return buildGmapsSearchUrl(`${stops[0].name}, Kerala, India`);
+    const st = getCurrentState();
+    if (stops.length === 1) return buildGmapsSearchUrl(`${stops[0].name}, ${st.name}, India`);
     const origin = `${stops[0].lat},${stops[0].lng}`;
     const dest = `${stops[stops.length - 1].lat},${stops[stops.length - 1].lng}`;
     const mid = stops
@@ -323,8 +364,9 @@
   }
 
   function getActiveItinerary() {
+    const st = getCurrentState();
     return state.activeItineraryId
-      ? ITINERARIES.find((i) => i.id === state.activeItineraryId) || null
+      ? st.itineraries.find((i) => i.id === state.activeItineraryId) || null
       : null;
   }
 
@@ -381,7 +423,7 @@
         } else if (stops.length === 1) {
           map.setView([stops[0].lat, stops[0].lng], 10);
         } else {
-          fitAllKerala();
+          fitAllState();
         }
       }, 120);
     }
@@ -402,14 +444,16 @@
   // ---- Export Clean Print-Ready PDF ----
   function exportItineraryPdf(itin) {
     if (!itin) return;
+    const st = getCurrentState();
     const allStops = getUniqueStopsFromItinerary(itin);
     const est = estimateRoadStats(allStops, itin.travelMode);
     const gmapsUrl = buildGmapsRouteUrl(allStops);
-    const modeLabel = itin.travelMode === 'bus' ? 'By Bus (KSRTC / Public Transit)' : 'Road Trip (Car / Self-Drive)';
+    const modeLabel =
+      itin.travelMode === 'bus' ? `By Bus (${st.transitName} / Public Transit)` : 'Road Trip (Car / Self-Drive)';
 
     printReport.innerHTML = `
       <div class="pr-header">
-        <div class="pr-kicker">Kerala Travel Atlas &middot; Printable Itinerary</div>
+        <div class="pr-kicker">${escapeHtml(st.name)} Travel Atlas &middot; Printable Itinerary</div>
         <h1>${escapeHtml(itin.title)}</h1>
         <div class="pr-meta">
           <span><strong>Duration:</strong> ${itin.daysCount} Days</span>
@@ -429,7 +473,7 @@
           const dStops = d.stops.map((id) => placesById[id]).filter(Boolean);
           const ds = estimateRoadStats(dStops, itin.travelMode);
           const col = DAY_COLORS[idx % DAY_COLORS.length];
-          const fs = d.foodStop || DAY_FOOD_STOPS[d.stops[d.stops.length - 1]];
+          const fs = d.foodStop || st.foodStops[d.stops[d.stops.length - 1]];
           return `
             <div class="pr-day" style="border-left-color:${col}">
               <div class="pr-day-head">
@@ -457,7 +501,7 @@
 
       <div class="pr-footer">
         <strong>Open Full Route in Google Maps:</strong> ${escapeHtml(gmapsUrl)}<br/>
-        Generated with Kerala Travel Atlas &middot; https://devanshusharma19.github.io/mobile-github-test/
+        Generated with ${escapeHtml(st.name)} Travel Atlas &middot; https://devanshusharma19.github.io/mobile-github-test/#${st.id}
       </div>
     `;
 
@@ -483,8 +527,9 @@
       return;
     }
 
+    const usedCats = new Set(getCurrentState().places.map((p) => p.category));
     mapLegend.innerHTML = Object.entries(CATEGORY_META)
-      .filter(([key]) => key !== 'all')
+      .filter(([key]) => key !== 'all' && usedCats.has(key))
       .map(
         ([, meta]) => `
         <span class="legend-item">
@@ -497,7 +542,11 @@
 
   // ---- Explore ----
   function renderCategoryChips() {
-    categoryChips.innerHTML = Object.entries(CATEGORY_META)
+    const st = getCurrentState();
+    const usedCats = new Set(st.places.map((p) => p.category));
+    const entries = Object.entries(CATEGORY_META).filter(([key]) => key === 'all' || usedCats.has(key));
+
+    categoryChips.innerHTML = entries
       .map(
         ([key, meta]) => `
         <button type="button" class="chip ${key === state.category ? 'active' : ''}" data-category="${key}">
@@ -518,8 +567,9 @@
   }
 
   function getFilteredPlaces() {
+    const st = getCurrentState();
     const q = state.search.trim().toLowerCase();
-    return KERALA_PLACES.filter((place) => {
+    return st.places.filter((place) => {
       if (state.category !== 'all' && place.category !== state.category) return false;
       if (!q) return true;
       const hay = [
@@ -538,7 +588,7 @@
   }
 
   function createPinIcon(place, indexLabel, activeStops) {
-    const color = CATEGORY_META[place.category]?.color || '#1b5e4a';
+    const color = CATEGORY_META[place.category]?.color || getCurrentState().theme['--emerald-800'] || '#1b5e4a';
     const isSelected = state.selectedId === place.id;
     const hasRoute = activeStops.length > 0;
     const routeIdx = activeStops.findIndex((s) => s.id === place.id);
@@ -575,11 +625,12 @@
 
   function renderMarkers(filtered) {
     markersLayer.clearLayers();
+    const st = getCurrentState();
     const activeStops = getActiveDisplayedStops();
     const routeIds = new Set(activeStops.map((s) => s.id));
     const displayIds = new Set(filtered.map((p) => p.id));
 
-    KERALA_PLACES.forEach((place, idx) => {
+    st.places.forEach((place, idx) => {
       if (!displayIds.has(place.id) && !routeIds.has(place.id)) return;
       const marker = L.marker([place.lat, place.lng], {
         icon: createPinIcon(place, idx + 1, activeStops),
@@ -626,13 +677,14 @@
     renderMarkers(filtered);
 
     if (filtered.length === 0) {
-      placesList.innerHTML = `<div class="empty-state">No places matched &ldquo;${escapeHtml(state.search)}&rdquo;. Try searching Munnar, biryani, or beach.</div>`;
+      const sample = getCurrentState().places[0]?.shortName || 'fort';
+      placesList.innerHTML = `<div class="empty-state">No places matched &ldquo;${escapeHtml(state.search)}&rdquo;. Try searching ${escapeHtml(sample)}, food, or heritage.</div>`;
       return;
     }
 
     placesList.innerHTML = filtered
       .map((place, i) => {
-        const meta = CATEGORY_META[place.category];
+        const meta = CATEGORY_META[place.category] || { color: '#1b5e4a', label: place.category };
         const selectedClass = state.selectedId === place.id ? 'selected' : '';
         const topSpot = place.foodSpots?.[0];
         const foodLine = topSpot?.rating
@@ -703,9 +755,10 @@
   }
 
   function renderFoodTab() {
+    const st = getCurrentState();
     const selectedPlace = state.foodPlaceFilter;
     const rows = [];
-    KERALA_PLACES.forEach((place) => {
+    st.places.forEach((place) => {
       if (selectedPlace !== 'all' && place.id !== selectedPlace) return;
       (place.foodSpots || []).forEach((spot) => rows.push({ place, spot }));
     });
@@ -721,8 +774,9 @@
   // ---- Detail Guide ----
   function renderDetail(place) {
     if (!place) return;
-    const meta = CATEGORY_META[place.category];
-    const fs = DAY_FOOD_STOPS[place.id];
+    const st = getCurrentState();
+    const meta = CATEGORY_META[place.category] || { color: '#1b5e4a', label: place.category };
+    const fs = st.foodStops[place.id];
 
     detailContent.innerHTML = `
       <button type="button" class="back-link" id="backToExploreBtn">&#8592; Back to all places</button>
@@ -797,7 +851,7 @@
       <div class="detail-actions">
         <button type="button" class="primary-btn" id="routeFromHereBtn">Start Route Here</button>
         <button type="button" class="secondary-btn" id="routeToHereBtn">Route To Here</button>
-        <a href="${buildGmapsSearchUrl(`${place.name}, Kerala, India`)}" target="_blank" rel="noopener noreferrer" class="secondary-btn span-2">
+        <a href="${buildGmapsSearchUrl(`${place.name}, ${st.name}, India`)}" target="_blank" rel="noopener noreferrer" class="secondary-btn span-2">
           Open Place &amp; Reviews on Google Maps &#8599;
         </a>
       </div>
@@ -805,14 +859,16 @@
 
     document.getElementById('backToExploreBtn').addEventListener('click', () => switchTab('explore'));
     document.getElementById('routeFromHereBtn').addEventListener('click', () => {
+      const other = st.places.find((p) => p.id !== place.id);
       routeFrom.value = place.id;
-      if (routeTo.value === place.id) routeTo.value = place.id === 'alleppey' ? 'munnar' : 'alleppey';
+      if (routeTo.value === place.id && other) routeTo.value = other.id;
       plotCustomRoute();
       switchTab('routes');
     });
     document.getElementById('routeToHereBtn').addEventListener('click', () => {
+      const other = st.places.find((p) => p.id !== place.id);
       routeTo.value = place.id;
-      if (routeFrom.value === place.id) routeFrom.value = place.id === 'fort-kochi' ? 'kovalam' : 'fort-kochi';
+      if (routeFrom.value === place.id && other) routeFrom.value = other.id;
       plotCustomRoute();
       switchTab('routes');
     });
@@ -832,7 +888,8 @@
     itineraryFilters.classList.remove('hidden');
     itinerariesList.classList.remove('hidden');
 
-    const filtered = ITINERARIES.filter((it) => {
+    const st = getCurrentState();
+    const filtered = st.itineraries.filter((it) => {
       const matchTier = state.tierFilter === 'all' || it.tier === state.tierFilter;
       const matchMode = state.modeFilter === 'all' || it.travelMode === state.modeFilter;
       return matchTier && matchMode;
@@ -879,10 +936,12 @@
     const itin = getActiveItinerary();
     if (!itin) return;
 
+    const st = getCurrentState();
     const allStops = getUniqueStopsFromItinerary(itin);
     const totalStats = estimateRoadStats(allStops, itin.travelMode);
     const fullGmapsUrl = buildGmapsRouteUrl(allStops);
-    const modeLabel = itin.travelMode === 'bus' ? '&#128652; By Bus (KSRTC)' : '&#128663; Road Trip (Car)';
+    const modeLabel =
+      itin.travelMode === 'bus' ? `&#128652; By Bus (${escapeHtml(st.transitName)})` : '&#128663; Road Trip (Car)';
 
     activeItineraryBox.innerHTML = `
       <div class="active-itin-header">
@@ -894,7 +953,7 @@
           <button type="button" class="active-itin-back" id="backToTripsBtn">&larr; All Trips</button>
         </div>
         <h2>${escapeHtml(itin.title)}</h2>
-        <div class="active-itin-sub">Real Kerala road routes animate below &middot; Tap any day to isolate it</div>
+        <div class="active-itin-sub">Real ${escapeHtml(st.name)} road routes animate below &middot; Tap any day to isolate it</div>
 
         <div class="itin-action-bar">
           <button type="button" class="itin-action-btn pdf-btn" id="exportPdfBtn">&#128196; Export PDF</button>
@@ -936,7 +995,7 @@
             const isSelected = state.activeDayIndex === idx;
             if (state.activeDayIndex !== -1 && !isSelected) return '';
 
-            const fs = d.foodStop || DAY_FOOD_STOPS[d.stops[d.stops.length - 1]];
+            const fs = d.foodStop || st.foodStops[d.stops[d.stops.length - 1]];
             return `
               <div class="day-card ${isSelected ? 'active' : ''}" data-day-card="${idx}" style="--day-color:${color}">
                 <div class="day-card-head">
@@ -1036,7 +1095,6 @@
     state.isAnimating = true;
     playRouteBtn.innerHTML = '&#10074;&#10074; Pause';
 
-    // Precompute cumulative segment distances so vehicle drives at realistic CONSTANT road speed!
     const cumDist = [0];
     for (let i = 1; i < roadPts.length; i++) {
       cumDist.push(
@@ -1070,7 +1128,6 @@
       const elapsed = now - startTime;
       const targetDist = ((elapsed % durationMs) / durationMs) * totalDist;
 
-      // Binary search for current road segment
       let lo = 0;
       let hi = cumDist.length - 2;
       while (lo < hi) {
@@ -1088,7 +1145,6 @@
 
       vehicleMarker.setLatLng([lat, lng]);
 
-      // Smoothly rotate car/bus toward road tangent ahead
       const lookIdx = Math.min(lo + 2, roadPts.length - 1);
       const targetBearing = computeBearing(p1, roadPts[lookIdx]);
       currentBearing = lerpAngle(currentBearing, targetBearing, 0.22);
@@ -1105,7 +1161,8 @@
 
   // ---- Open Multi-Day Itinerary With Real Road Routing ----
   async function openItinerary(itinId, dayIndex) {
-    const itin = ITINERARIES.find((i) => i.id === itinId);
+    const st = getCurrentState();
+    const itin = st.itineraries.find((i) => i.id === itinId);
     if (!itin) return;
 
     const reqId = ++state.routeRequestSeq;
@@ -1163,11 +1220,11 @@
       }
     }
 
-    // Fetch actual highway/ghat geometry via OSRM!
     let fullAnimPts = [];
     let realKm = 0;
     let realMins = 0;
     let anyReal = false;
+    const outlineCol = st.theme['--emerald-950'] || '#0c2b22';
 
     if (dayIndex === -1) {
       const legPromises = itin.days.map((d, idx) => {
@@ -1176,7 +1233,7 @@
         return fetchRealRoadRoute(stops, idx).then((res) => ({ idx, res }));
       });
       const legResults = await Promise.all(legPromises);
-      if (reqId !== state.routeRequestSeq) return; // cancelled by newer selection
+      if (reqId !== state.routeRequestSeq) return;
 
       legResults.forEach((item) => {
         if (!item) return;
@@ -1187,7 +1244,7 @@
         if (res.isReal) anyReal = true;
         fullAnimPts = fullAnimPts.concat(res.pts);
 
-        L.polyline(res.pts, { color: '#0c2b22', weight: 8, opacity: 0.16, lineCap: 'round', interactive: false }).addTo(routeLayer);
+        L.polyline(res.pts, { color: outlineCol, weight: 8, opacity: 0.16, lineCap: 'round', interactive: false }).addTo(routeLayer);
         L.polyline(res.pts, { color: col, weight: 4.2, opacity: 0.96, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer);
       });
     } else if (focusStops.length >= 2) {
@@ -1199,7 +1256,7 @@
       anyReal = res.isReal;
       fullAnimPts = res.pts;
 
-      L.polyline(res.pts, { color: '#0c2b22', weight: 9, opacity: 0.2, lineCap: 'round', interactive: false }).addTo(routeLayer);
+      L.polyline(res.pts, { color: outlineCol, weight: 9, opacity: 0.2, lineCap: 'round', interactive: false }).addTo(routeLayer);
       L.polyline(res.pts, { color: col, weight: 4.5, opacity: 0.98, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer);
     }
 
@@ -1239,6 +1296,7 @@
   }
 
   async function plotCustomRoute() {
+    const st = getCurrentState();
     const from = placesById[routeFrom.value];
     const to = placesById[routeTo.value];
     if (!from || !to || from.id === to.id) return;
@@ -1258,9 +1316,10 @@
     const dist = haversineKm(from, to);
 
     if (dist > 140) {
-      KERALA_PLACES.filter(
-        (p) => p.id !== from.id && p.id !== to.id && p.lat < north.lat - 0.35 && p.lat > south.lat + 0.35
-      )
+      st.places
+        .filter(
+          (p) => p.id !== from.id && p.id !== to.id && p.lat < north.lat - 0.35 && p.lat > south.lat + 0.35
+        )
         .sort(
           (a, b) =>
             Math.abs(haversineKm(from, a) + haversineKm(a, to) - dist) -
@@ -1298,8 +1357,21 @@
     const res = await fetchRealRoadRoute(stops);
     if (reqId !== state.routeRequestSeq) return;
 
-    L.polyline(res.pts, { color: '#144536', weight: 9, opacity: 0.2, lineCap: 'round', interactive: false }).addTo(routeLayer);
-    L.polyline(res.pts, { color: '#c8923a', weight: 4.5, opacity: 0.98, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer);
+    L.polyline(res.pts, {
+      color: st.theme['--emerald-900'] || '#144536',
+      weight: 9,
+      opacity: 0.2,
+      lineCap: 'round',
+      interactive: false,
+    }).addTo(routeLayer);
+    L.polyline(res.pts, {
+      color: st.theme['--gold-500'] || '#c8923a',
+      weight: 4.5,
+      opacity: 0.98,
+      lineCap: 'round',
+      lineJoin: 'round',
+      interactive: false,
+    }).addTo(routeLayer);
 
     routeDistance.textContent = `${res.km} km${res.isReal ? ' road' : ' est.'}`;
     routeTime.textContent = formatDuration(res.mins);
@@ -1332,28 +1404,122 @@
   }
 
   function populateDropdowns() {
-    const opts = KERALA_PLACES.map(
-      (p) => `<option value="${p.id}">${p.shortName} (${p.district})</option>`
-    ).join('');
+    const st = getCurrentState();
+    const opts = st.places
+      .map((p) => `<option value="${p.id}">${p.shortName} (${p.district})</option>`)
+      .join('');
     routeFrom.innerHTML = opts;
     routeTo.innerHTML = opts;
-    routeFrom.value = 'fort-kochi';
-    routeTo.value = 'alleppey';
+    routeFrom.value = placesById[st.defaultFromId] ? st.defaultFromId : st.places[0].id;
+    routeTo.value = placesById[st.defaultToId]
+      ? st.defaultToId
+      : st.places[Math.min(1, st.places.length - 1)].id;
 
     foodPlaceFilter.innerHTML =
-      `<option value="all">All Kerala — Top Rated First</option>` +
-      KERALA_PLACES.map((p) => `<option value="${p.id}">${p.shortName} (${p.district})</option>`).join('');
+      `<option value="all">All ${escapeHtml(st.shortName)} — Top Rated First</option>` +
+      st.places.map((p) => `<option value="${p.id}">${p.shortName} (${p.district})</option>`).join('');
   }
 
-  function fitAllKerala() {
+  function fitAllState() {
     if (state.mapHidden) return;
-    map.flyToBounds(L.latLngBounds(KERALA_PLACES.map((p) => [p.lat, p.lng])), {
+    const st = getCurrentState();
+    map.flyToBounds(L.latLngBounds(st.places.map((p) => [p.lat, p.lng])), {
       padding: [42, 42],
       duration: 0.85,
     });
   }
 
+  function applyStateTheme(st) {
+    const rootStyle = document.documentElement.style;
+    Object.entries(st.theme).forEach(([key, value]) => {
+      if (key.startsWith('--')) rootStyle.setProperty(key, value);
+    });
+    if (metaThemeColor && st.theme.metaThemeColor) {
+      metaThemeColor.setAttribute('content', st.theme.metaThemeColor);
+    }
+    document.title = `${st.name} Travel Atlas — Incredible India Road Trips, Bus Itineraries & Food Guide`;
+    if (brandTitle) brandTitle.textContent = st.atlasTitle;
+    if (brandSubtitle) brandSubtitle.textContent = st.subtitle;
+    if (foodHeroImg) {
+      foodHeroImg.src = st.foodHero;
+      foodHeroImg.alt = st.foodHeroAlt || `${st.name} cuisine`;
+    }
+    if (foodHeroTitle) foodHeroTitle.textContent = st.foodHeroTitle;
+    if (foodHeroSub) foodHeroSub.textContent = st.foodHeroSub;
+    if (searchInput) searchInput.placeholder = st.searchPlaceholder;
+    if (stateSelect) stateSelect.value = st.id;
+  }
+
+  function switchState(nextStateId, { updateHash = true, fly = true } = {}) {
+    if (!INDIA_STATES[nextStateId]) return;
+    state.activeStateId = nextStateId;
+    const st = getCurrentState();
+    placesById = Object.fromEntries(st.places.map((p) => [p.id, p]));
+
+    // Reset filters & active route cleanly when changing state
+    state.routeRequestSeq++;
+    stopRouteAnimation();
+    routeLayer.clearLayers();
+    vehicleMarker = null;
+    state.activeItineraryId = null;
+    state.activeDayIndex = -1;
+    state.customRouteStops = [];
+    state.category = 'all';
+    state.search = '';
+    state.tierFilter = 'all';
+    state.modeFilter = 'all';
+    state.foodPlaceFilter = 'all';
+    state.selectedId = null;
+
+    searchInput.value = '';
+    clearSearchBtn.classList.add('hidden');
+    routeBanner.classList.add('hidden');
+    dayNavControls.classList.add('hidden');
+    modeChips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.mode === 'all'));
+    durationChips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.tier === 'all'));
+
+    applyStateTheme(st);
+    renderStateBoundary(st);
+    populateDropdowns();
+    renderCategoryChips();
+    renderLegend();
+    renderItinerariesList();
+    renderFoodTab();
+    renderDetail(placesById[st.defaultPlaceId] || st.places[0]);
+    renderPlaces();
+
+    try {
+      window.localStorage.setItem('indiaAtlasState', st.id);
+    } catch (_) {
+      // Ignore storage errors
+    }
+    if (updateHash) {
+      const targetHash = `#${st.id}`;
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState(null, '', targetHash);
+      }
+    }
+
+    panelScroll.scrollTop = 0;
+    if (fly && !state.mapHidden) {
+      setTimeout(() => fitAllState(), 80);
+    }
+  }
+
   // ---- Events ----
+  if (stateSelect) {
+    stateSelect.addEventListener('change', (e) => {
+      switchState(e.target.value, { updateHash: true, fly: true });
+    });
+  }
+
+  window.addEventListener('hashchange', () => {
+    const hashId = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
+    if (hashId && INDIA_STATES[hashId] && hashId !== state.activeStateId) {
+      switchState(hashId, { updateHash: false, fly: true });
+    }
+  });
+
   toggleMapBtn.addEventListener('click', () => toggleMapVisibility());
 
   document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -1408,7 +1574,7 @@
   plotCustomRouteBtn.addEventListener('click', plotCustomRoute);
   clearRouteBtn.addEventListener('click', clearActiveRoute);
   closeRouteBanner.addEventListener('click', clearActiveRoute);
-  fitAllBtn.addEventListener('click', fitAllKerala);
+  fitAllBtn.addEventListener('click', fitAllState);
 
   prevDayBtn.addEventListener('click', () => {
     if (state.activeItineraryId && state.activeDayIndex > -1) {
@@ -1446,14 +1612,6 @@
   });
 
   // ---- Boot ----
-  tripCount.textContent = ITINERARIES.length;
-  populateDropdowns();
-  renderCategoryChips();
-  renderLegend();
-  renderItinerariesList();
-  renderFoodTab();
-  renderDetail(placesById['alleppey']);
-  renderPlaces();
-
-  setTimeout(() => fitAllKerala(), 150);
+  switchState(state.activeStateId, { updateHash: false, fly: false });
+  setTimeout(() => fitAllState(), 150);
 })();
