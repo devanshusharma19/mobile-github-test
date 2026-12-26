@@ -23,6 +23,7 @@
 | **TC-13** | Multi-Viewport Responsive | No horizontal overflow across Laptop (`1280×720`), Tablet (`768×1024`), and Mobile (`390×844`). Mobile zoom controls do **not** overlap the route banner; bottom-sheet handle is **not** occluded by attribution and cycles half → expanded → collapsed → half; single-row 4-tab bar fits cleanly | Laptop, Tablet, Mobile |
 | **TC-14** | Map Tiles & Layer Switch | Default basemap uses free no-key **Esri World Topo Map** (no `"API KEY REQUIRED"` URLs/CARTO dependency), and layer switcher cycles `Map → Satellite → Street → Map` | Laptop |
 | **TC-15** | Static Pages Readiness | `.nojekyll` exists, `README.md` includes live GitHub Pages URL, all local image/CSS/JS paths resolve with exact casing, and zero hardcoded `localhost` URLs in production files | Static |
+| **TC-16** | Hide Map Mode Interactivity | With `Hide Map` active, `#sidePanel` stays inside `.workspace` right below `#topBar`, tabs & cards are visible and clickable, `#panelScroll` scrolls cleanly, clicking a place card opens Guide, clicking a Day card selects that day, and `Start Route Here` / `Show Real Road` automatically reveals the map | Laptop + Mobile |
 
 ## How to Run Locally
 
@@ -30,4 +31,4 @@
 python3 tests/test_e2e.py
 ```
 
-The script automatically starts a local static server on an available port, runs all 15 end-to-end checks in headless Chromium, prints a PASS/FAIL summary for each test case, and exits with code `0` only if every single test passes.
+The script automatically starts a local static server on an available port, runs all 16 end-to-end checks in headless Chromium, prints a PASS/FAIL summary for each test case, and exits with code `0` only if every single test passes.

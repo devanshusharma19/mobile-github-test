@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Kerala Travel Atlas — Automated End-to-End Test Suite (TC-01 through TC-15)
+Kerala Travel Atlas — Automated End-to-End Test Suite (TC-01 through TC-16)
 Run from repo root: python3 tests/test_e2e.py
 """
 
@@ -415,6 +415,73 @@ def run_suite():
                 record("TC-13", "Multi-Viewport Responsive (Laptop/Tablet/Mobile)", True, "Zero overflow or overlaps")
             except Exception as e:
                 record("TC-13", "Multi-Viewport Responsive (Laptop/Tablet/Mobile)", False, str(e))
+
+            # ---- TC-16: Hide Map Mode Interactivity & Scrolling (Mobile + Laptop) ----
+            try:
+                for label, vp in [("Mobile", {"width": 390, "height": 844}), ("Laptop", {"width": 1280, "height": 720})]:
+                    page.set_viewport_size(vp)
+                    page.goto(base_url, wait_until="domcontentloaded", timeout=20000)
+                    page.wait_for_selector("#toggleMapBtn", timeout=10000)
+                    page.click("#toggleMapBtn")
+                    page.wait_for_timeout(350)
+
+                    layout = page.evaluate("""() => {
+                        const tb = document.querySelector('#topBar').getBoundingClientRect();
+                        const ws = document.querySelector('.workspace').getBoundingClientRect();
+                        const pn = document.querySelector('#sidePanel').getBoundingClientRect();
+                        const tabs = document.querySelector('.panel-tabs').getBoundingClientRect();
+                        const ps = document.querySelector('#panelScroll');
+                        return {
+                            tbBottom: tb.bottom,
+                            wsHeight: ws.height,
+                            pnTop: pn.top,
+                            pnHeight: pn.height,
+                            tabsTop: tabs.top,
+                            psClient: ps.clientHeight,
+                            psScroll: ps.scrollHeight,
+                        };
+                    }""")
+                    assert layout["pnTop"] >= layout["tbBottom"] - 2, f"{label}: panel shifted offscreen top={layout['pnTop']:.1f} < headerBottom={layout['tbBottom']:.1f}"
+                    assert layout["pnHeight"] <= layout["wsHeight"] + 2, f"{label}: panel overflows workspace ({layout['pnHeight']:.1f} > {layout['wsHeight']:.1f})"
+                    assert layout["tabsTop"] >= layout["tbBottom"] - 2, f"{label}: tabs clipped above viewport ({layout['tabsTop']:.1f})"
+                    assert layout["psScroll"] > layout["psClient"], f"{label}: panelScroll cannot scroll ({layout['psScroll']} <= {layout['psClient']})"
+
+                    scroll_after = page.evaluate("""() => {
+                        const ps = document.querySelector('#panelScroll');
+                        ps.scrollTo({ top: 300, behavior: 'instant' });
+                        const val = ps.scrollTop;
+                        ps.scrollTo({ top: 0, behavior: 'instant' });
+                        return val;
+                    }""")
+                    assert scroll_after > 0, f"{label}: scrollTop remained 0"
+
+                    # Click destination card with map hidden -> opens Guide tab
+                    page.click('.place-card[data-id="munnar"]')
+                    page.wait_for_selector("#tabDetail.active", timeout=5000)
+                    assert "Munnar" in page.locator("#detailContent h2").inner_text()
+
+                    # Click Trips -> open itinerary -> click Day 2 card -> selects Day 2!
+                    page.click("#tabBtnRoutes")
+                    page.wait_for_selector('.itinerary-card[data-itin-id="classic-south-5d"]', timeout=5000)
+                    page.click('.itinerary-card[data-itin-id="classic-south-5d"]')
+                    page.wait_for_selector('[data-day-card="1"]', timeout=5000)
+                    page.click('[data-day-card="1"]')
+                    page.wait_for_timeout(250)
+                    active_day_txt = page.locator(".day-chip.active").inner_text()
+                    assert "Day 2" in active_day_txt, f"{label}: clicking Day 2 card did not activate Day 2 (got '{active_day_txt}')"
+
+                    # Plotting a custom route while map is hidden should auto-reveal the map!
+                    page.click("#backToTripsBtn")
+                    page.wait_for_selector("#customRouteDetails summary", timeout=5000)
+                    page.locator("#customRouteDetails summary").click()
+                    page.click("#plotCustomRouteBtn")
+                    page.wait_for_timeout(300)
+                    assert page.locator("#appShell.map-hidden").count() == 0, f"{label}: map stayed hidden after Show Real Road"
+                    assert page.locator("#routeBanner").is_visible(), f"{label}: routeBanner not visible after Show Real Road"
+
+                record("TC-16", "Hide Map Mode Interactivity & Scrolling", True, "Mobile + Laptop bounds, scroll, clicks & route reveal")
+            except Exception as e:
+                record("TC-16", "Hide Map Mode Interactivity & Scrolling", False, str(e))
 
             browser.close()
     finally:

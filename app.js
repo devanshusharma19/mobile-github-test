@@ -1014,9 +1014,8 @@
 
     activeItineraryBox.querySelectorAll('[data-day-card]').forEach((card) => {
       card.addEventListener('click', () => {
-        if (state.mapHidden) return;
         openItinerary(itin.id, Number(card.dataset.dayCard));
-        if (isMobile()) setSheetMode('collapsed');
+        if (isMobile() && !state.mapHidden) setSheetMode('collapsed');
       });
     });
   }
@@ -1151,7 +1150,7 @@
     renderItinerariesList();
     renderLegend();
     renderMarkers(getFilteredPlaces());
-    if (dayIndex === -1) panelScroll.scrollTop = 0;
+    panelScroll.scrollTop = 0;
 
     if (!state.mapHidden) {
       if (focusStops.length === 1) {
@@ -1243,6 +1242,8 @@
     const from = placesById[routeFrom.value];
     const to = placesById[routeTo.value];
     if (!from || !to || from.id === to.id) return;
+
+    if (state.mapHidden) toggleMapVisibility(false);
 
     const reqId = ++state.routeRequestSeq;
     stopRouteAnimation();
