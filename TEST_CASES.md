@@ -30,6 +30,8 @@
 | **TC-20** | Multi-State Responsive Header | State selector fits cleanly inside `#topBar` without horizontal overflow or overlapping `Hide Map` / `Full Map` / `Map` buttons across Laptop (`1280×720`), Tablet (`768×1024`), and Mobile (`390×844`) | Laptop, Tablet, Mobile |
 | **TC-21** | Stays Tab & Tier Filters | `Stays` tab loads state-themed hero, verified Google-rated stays across **all 8 states** (>= 4 verified rated stays per state), `Budget` / `Mid-Range` / `Luxury` tier filter chips narrow results, `#stayPlaceFilter` filters by destination, `Locate` opens Guide tab, and every card has `Hotels ↗` Google Maps link | Laptop + Data |
 | **TC-22** | Guide Stays, Trip Stay Links & 5-Tab Fit | Every Destination Guide renders a **"Where to Stay"** section with best area & Google Maps links; every Itinerary Day card includes a `Stays ↗` link; Export PDF includes stay details; single-row 5-tab bar (`Explore`, `Trips`, `Food`, `Stays`, `Guide`) fits cleanly with zero horizontal overflow on Laptop, Tablet, and Mobile | Laptop, Tablet, Mobile |
+| **TC-23** | Multi-Photo City Gallery & Lightbox | Opening any city Guide displays an interactive multi-photo gallery (`>= 4` distinct images with clickable thumbnail strip, `‹`/`›` arrows, counter `1 / N`, and caption); clicking a thumbnail or Next swaps the hero photo; opening fullscreen lightbox previews the photo and closes via `Esc` or close button | Laptop + Mobile |
+| **TC-24** | Expanded Sights & Choose-Places Checklist | Every flagship destination renders `>= 6` detailed sights (photo thumbnail, type badge, duration/best moment, description, insider tip, and direct `Map ↗` link) plus city `Getting Around` & `Insider Tips`; users can toggle **`Add` / `Chosen`** checkboxes on individual sights, persist selection, see live chosen count, and generate a multi-stop `Map Chosen ↗` Google Maps link | Laptop + Data |
 
 ## How to Run Locally
 
@@ -37,4 +39,4 @@
 python3 tests/test_e2e.py
 ```
 
-The script automatically starts a local static server on an available port, runs all 22 end-to-end checks in headless Chromium, prints a PASS/FAIL summary for each test case, and exits with code `0` only if every single test passes.
+The script automatically starts a local static server on an available port, runs all 24 end-to-end checks in headless Chromium, prints a PASS/FAIL summary for each test case, and exits with code `0` only if every single test passes.

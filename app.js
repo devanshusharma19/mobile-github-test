@@ -906,6 +906,175 @@
     });
   }
 
+  // ---- City Gallery, Lightbox, Expanded Sights & Choose-Places Checklist ----
+  const CHOSEN_STORAGE_KEY = 'indiaAtlasChosenSights';
+  let chosenSightsMap = {};
+  try {
+    chosenSightsMap = JSON.parse(window.localStorage.getItem(CHOSEN_STORAGE_KEY) || '{}') || {};
+  } catch (_) {
+    chosenSightsMap = {};
+  }
+
+  let activeLightboxItems = [];
+  let activeLightboxIndex = 0;
+
+  function saveChosenSights() {
+    try {
+      window.localStorage.setItem(CHOSEN_STORAGE_KEY, JSON.stringify(chosenSightsMap));
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  function getChosenKey(stateId, placeId) {
+    return `${stateId}:${placeId}`;
+  }
+
+  function openLightbox(items, startIndex = 0) {
+    const lb = document.getElementById('photoLightbox');
+    if (!lb || !items || !items.length) return;
+    activeLightboxItems = items;
+    activeLightboxIndex = (startIndex + items.length) % items.length;
+    updateLightboxView();
+    lb.classList.remove('hidden');
+  }
+
+  function closeLightbox() {
+    const lb = document.getElementById('photoLightbox');
+    if (lb) lb.classList.add('hidden');
+  }
+
+  function updateLightboxView() {
+    const imgEl = document.getElementById('lightboxImg');
+    const capEl = document.getElementById('lightboxCaption');
+    const cntEl = document.getElementById('lightboxCounter');
+    const item = activeLightboxItems[activeLightboxIndex];
+    if (!item || !imgEl) return;
+    imgEl.src = item.src;
+    imgEl.alt = item.caption || '';
+    if (capEl) capEl.textContent = item.caption || '';
+    if (cntEl) cntEl.textContent = `${activeLightboxIndex + 1} / ${activeLightboxItems.length}`;
+  }
+
+  function getCityEnrichment(st, place) {
+    const rich = typeof CITY_SIGHTS_GUIDE !== 'undefined' ? CITY_SIGHTS_GUIDE[st.id]?.[place.id] : null;
+    if (rich) return rich;
+
+    // Smart regional fallback gallery & upgraded sight cards for smaller towns (never Kerala heritage.jpg outside Kerala)
+    const sg = getStayGuideForState(st.id);
+    const pool = [
+      { src: place.image, caption: `${place.name} — ${place.tagline}` },
+      { src: st.foodHero, caption: `Signature local cuisine across ${place.shortName}` },
+      { src: sg?.heroImg || st.foodHero, caption: `Scenic landscapes around ${st.name}` },
+      { src: place.category === 'beach' ? 'assets/beach.jpg' : place.category === 'hills' || place.category === 'mountain' ? 'assets/wayanad.jpg' : place.category === 'wildlife' ? 'assets/wildlife.jpg' : place.category === 'lake' ? 'assets/udaipur_lake.jpg' : place.category === 'waterfall' ? 'assets/waterfall.jpg' : place.category === 'desert' ? 'assets/desert_dunes.jpg' : st.foodHero, caption: `Explore ${place.region} around ${place.shortName}` },
+    ];
+    const seenSrc = new Set();
+    const gallery = [];
+    pool.forEach((p) => {
+      if (p.src && !seenSrc.has(p.src) && (st.id === 'kerala' || p.src !== 'assets/heritage.jpg')) {
+        seenSrc.add(p.src);
+        gallery.push(p);
+      }
+    });
+    const extraBackups = ['assets/wayanad.jpg', 'assets/beach.jpg', 'assets/udaipur_lake.jpg', 'assets/waterfall.jpg', 'assets/food_south.jpg'];
+    for (const eb of extraBackups) {
+      if (gallery.length >= 4) break;
+      if (!seenSrc.has(eb)) {
+        seenSrc.add(eb);
+        gallery.push({ src: eb, caption: `Regional scenes near ${place.shortName}, ${st.name}` });
+      }
+    }
+
+    const sights = (place.mustSee || []).map((s, idx) => ({
+      title: s.title,
+      type: idx === 0 ? 'Highlight' : CATEGORY_META[place.category]?.label || 'Sight',
+      duration: '1–1.5 hrs',
+      bestMoment: idx === 0 ? 'Morning' : idx === 1 ? 'Afternoon' : 'Sunset',
+      image: gallery[idx % gallery.length].src,
+      note: s.note,
+      tip: `Tap Map ↗ for live opening hours, photos & directions from ${place.shortName}.`,
+      query: `${s.title} ${place.name} ${st.name} India`,
+    }));
+    // Surface extra highlights from famousFor so users get more options to browse & choose
+    (place.famousFor || []).slice(0, 2).forEach((fact, idx) => {
+      sights.push({
+        title: `Explore: ${fact.split('—')[0].trim().slice(0, 48)}`,
+        type: 'Local Experience',
+        duration: '45–60 min',
+        bestMoment: 'Anytime',
+        image: gallery[(idx + 2) % gallery.length].src,
+        note: fact,
+        tip: `Check nearby pins & reviews in ${place.shortName} on Google Maps.`,
+        query: `${place.shortName} ${st.name} attractions`,
+      });
+    });
+
+    return {
+      gettingAround: `Local autos, cabs or ${st.transitName} buses connect central ${place.shortName} with nearby viewpoints.`,
+      idealOrder: `Morning highlight → Local food stop → Afternoon explore → Golden-hour viewpoint`,
+      insiderTips: [
+        `Best season to visit ${place.shortName}: ${place.bestTime}.`,
+        `Recommended stay duration: ${place.duration}.`,
+      ],
+      gallery,
+      sights,
+    };
+  }
+
+  function buildChosenMapsUrl(st, place, sights, chosenList) {
+    if (!chosenList.length) return buildGmapsSearchUrl(`${place.name}, ${st.name}, India`);
+    const picked = sights.filter((s) => chosenList.includes(s.title));
+    if (picked.length === 1) return buildGmapsSearchUrl(picked[0].query);
+    const origin = encodeURIComponent(`${picked[0].title}, ${place.name}, ${st.name}`);
+    const dest = encodeURIComponent(`${picked[picked.length - 1].title}, ${place.name}, ${st.name}`);
+    const mid = picked
+      .slice(1, -1)
+      .slice(0, 6)
+      .map((s) => encodeURIComponent(`${s.title}, ${place.name}, ${st.name}`))
+      .join('%7C');
+    let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=driving`;
+    if (mid) url += `&waypoints=${mid}`;
+    return url;
+  }
+
+  // Wire global lightbox controls once
+  const lbClose = document.getElementById('lightboxCloseBtn');
+  const lbPrev = document.getElementById('lightboxPrevBtn');
+  const lbNext = document.getElementById('lightboxNextBtn');
+  const lbOverlay = document.getElementById('photoLightbox');
+  if (lbClose) lbClose.addEventListener('click', closeLightbox);
+  if (lbPrev) {
+    lbPrev.addEventListener('click', () => {
+      if (!activeLightboxItems.length) return;
+      activeLightboxIndex = (activeLightboxIndex - 1 + activeLightboxItems.length) % activeLightboxItems.length;
+      updateLightboxView();
+    });
+  }
+  if (lbNext) {
+    lbNext.addEventListener('click', () => {
+      if (!activeLightboxItems.length) return;
+      activeLightboxIndex = (activeLightboxIndex + 1) % activeLightboxItems.length;
+      updateLightboxView();
+    });
+  }
+  if (lbOverlay) {
+    lbOverlay.addEventListener('click', (e) => {
+      if (e.target === lbOverlay) closeLightbox();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    const lb = document.getElementById('photoLightbox');
+    if (!lb || lb.classList.contains('hidden')) return;
+    if (e.key === 'Escape') closeLightbox();
+    else if (e.key === 'ArrowLeft' && activeLightboxItems.length) {
+      activeLightboxIndex = (activeLightboxIndex - 1 + activeLightboxItems.length) % activeLightboxItems.length;
+      updateLightboxView();
+    } else if (e.key === 'ArrowRight' && activeLightboxItems.length) {
+      activeLightboxIndex = (activeLightboxIndex + 1) % activeLightboxItems.length;
+      updateLightboxView();
+    }
+  });
+
   // ---- Detail Guide ----
   function renderDetail(place) {
     if (!place) return;
@@ -914,16 +1083,64 @@
     const fs = st.foodStops[place.id];
     const stayArea = getStayAreaForPlace(st.id, place);
     const placeStays = getStaysForPlace(st.id, place, { includeFallback: true });
+    const guide = getCityEnrichment(st, place);
+    const gallery = guide.gallery;
+    const sights = guide.sights;
+    const chosenKey = getChosenKey(st.id, place.id);
+    const chosenSet = new Set(chosenSightsMap[chosenKey] || []);
+    let galleryIdx = 0;
+
+    function updateChosenBar() {
+      const bar = document.getElementById('chosenSightsBar');
+      const link = document.getElementById('openChosenMapsBtn');
+      const countEl = document.getElementById('chosenCountText');
+      const chosenList = [...chosenSet];
+      if (countEl) countEl.textContent = `${chosenList.length} of ${sights.length} places chosen`;
+      if (link) {
+        link.href = buildChosenMapsUrl(st, place, sights, chosenList);
+        link.textContent = chosenList.length > 0 ? `Map Chosen (${chosenList.length}) ↗` : 'Map City ↗';
+      }
+      if (bar) bar.classList.toggle('has-selection', chosenList.length > 0);
+    }
 
     detailContent.innerHTML = `
       <button type="button" class="back-link" id="backToExploreBtn">&#8592; Back to all places</button>
 
-      <div class="detail-hero">
-        <img src="${place.image}" alt="${escapeHtml(place.name)}" />
-        <div class="detail-hero-overlay">
-          <span class="detail-meta-pill" style="background:${meta.color}">${meta.label}</span>
-          <h2>${escapeHtml(place.name)}</h2>
-          <div class="detail-location">${place.district} &middot; ${place.region}</div>
+      <div class="detail-gallery">
+        <div class="gallery-hero">
+          <button type="button" class="gallery-main-btn" id="galleryMainBtn" aria-label="Open fullscreen photo preview">
+            <img id="galleryMainImg" src="${gallery[0].src}" alt="${escapeHtml(gallery[0].caption || place.name)}" />
+          </button>
+          <div class="gallery-top-badges">
+            <span class="detail-meta-pill" style="background:${meta.color};margin:0">${meta.label}</span>
+            <span class="gallery-counter" id="galleryCounter">1 / ${gallery.length}</span>
+          </div>
+          ${
+            gallery.length > 1
+              ? `<button type="button" class="gallery-nav prev" id="galleryPrevBtn" aria-label="Previous photo">&#8249;</button>
+                 <button type="button" class="gallery-nav next" id="galleryNextBtn" aria-label="Next photo">&#8250;</button>`
+              : ''
+          }
+          <div class="gallery-overlay">
+            <h2>${escapeHtml(place.name)}</h2>
+            <div class="detail-location">${place.district} &middot; ${place.region}</div>
+            <div class="gallery-caption" id="galleryCaption">${escapeHtml(gallery[0].caption)}</div>
+          </div>
+        </div>
+        <div class="gallery-thumbs" role="list" aria-label="Place photos">
+          ${gallery
+            .map(
+              (im, idx) => `
+              <button
+                type="button"
+                class="gallery-thumb ${idx === 0 ? 'active' : ''}"
+                data-gal-idx="${idx}"
+                aria-label="View photo ${idx + 1}: ${escapeHtml(im.caption)}"
+              >
+                <img src="${im.src}" alt="${escapeHtml(im.caption)}" loading="lazy" />
+              </button>`
+            )
+            .join('')}
         </div>
       </div>
 
@@ -939,20 +1156,63 @@
       </div>
 
       <div class="detail-section">
-        <h3>What You&apos;ll See</h3>
-        <div class="sights-grid">
-          ${(place.mustSee || [])
-            .map(
-              (s, i) => `
-              <div class="sight-card">
-                <div class="sight-num">${i + 1}</div>
-                <div>
+        <h3>What You&apos;ll See &mdash; Places to Visit (${sights.length})</h3>
+        <div class="chosen-sights-bar" id="chosenSightsBar">
+          <span><strong id="chosenCountText">${chosenSet.size} of ${sights.length} places chosen</strong></span>
+          <span class="chosen-actions">
+            <button type="button" class="mini-link-btn" id="selectAllSightsBtn">Select All</button>
+            <button type="button" class="mini-link-btn" id="clearSightsBtn">Clear</button>
+            <a id="openChosenMapsBtn" href="${buildChosenMapsUrl(st, place, sights, [...chosenSet])}" target="_blank" rel="noopener noreferrer" class="mini-link-btn gmap">
+              ${chosenSet.size > 0 ? `Map Chosen (${chosenSet.size}) &#8599;` : 'Map City &#8599;'}
+            </a>
+          </span>
+        </div>
+        <div class="sights-grid rich-sights">
+          ${sights
+            .map((s, i) => {
+              const isChosen = chosenSet.has(s.title);
+              return `
+              <div class="sight-card rich-sight ${isChosen ? 'chosen' : ''}" data-sight-row="${i}">
+                <button type="button" class="sight-photo-wrap" data-sight-preview="${i}" aria-label="Preview photo of ${escapeHtml(s.title)}">
+                  <img src="${s.image}" alt="${escapeHtml(s.title)}" loading="lazy" />
+                  <span class="sight-idx-pill">${i + 1}</span>
+                </button>
+                <div class="sight-content">
+                  <div class="sight-badges">
+                    <span class="sight-type-pill">${escapeHtml(s.type)}</span>
+                    <span class="sight-time-pill">&#9201; ${escapeHtml(s.duration)} &middot; ${escapeHtml(s.bestMoment)}</span>
+                  </div>
                   <div class="sight-title">${escapeHtml(s.title)}</div>
                   <div class="sight-note">${escapeHtml(s.note)}</div>
+                  ${s.tip ? `<div class="sight-tip">&#128161; ${escapeHtml(s.tip)}</div>` : ''}
+                  <div class="sight-footer-actions">
+                    <button type="button" class="sight-pick-btn ${isChosen ? 'chosen' : ''}" data-sight-pick="${i}">
+                      ${isChosen ? '&#10003; Chosen' : '+ Add to Plan'}
+                    </button>
+                    <a href="${buildGmapsSearchUrl(s.query)}" target="_blank" rel="noopener noreferrer" class="mini-link-btn">Map &#8599;</a>
+                  </div>
                 </div>
-              </div>`
-            )
+              </div>`;
+            })
             .join('')}
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <h3>Local Planning &amp; Insider Tips</h3>
+        <div class="city-plan-box">
+          <div><strong>Getting Around:</strong> ${escapeHtml(guide.gettingAround)}</div>
+          <div><strong>Ideal Order:</strong> ${escapeHtml(guide.idealOrder)}</div>
+          ${
+            guide.insiderTips?.length
+              ? `<ul class="city-tips-list">${guide.insiderTips.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`
+              : ''
+          }
+          ${
+            place.localDishes?.length
+              ? `<div class="dish-pills">${place.localDishes.map((d) => `<span class="dish-pill">${escapeHtml(d)}</span>`).join('')}</div>`
+              : ''
+          }
         </div>
       </div>
 
@@ -1003,6 +1263,90 @@
     `;
 
     document.getElementById('backToExploreBtn').addEventListener('click', () => switchTab('explore'));
+
+    // Gallery navigation
+    function showGallerySlide(nextIdx) {
+      galleryIdx = (nextIdx + gallery.length) % gallery.length;
+      const mainImg = document.getElementById('galleryMainImg');
+      const counterEl = document.getElementById('galleryCounter');
+      const capEl = document.getElementById('galleryCaption');
+      const im = gallery[galleryIdx];
+      if (mainImg && im) {
+        mainImg.src = im.src;
+        mainImg.alt = im.caption || place.name;
+      }
+      if (counterEl) counterEl.textContent = `${galleryIdx + 1} / ${gallery.length}`;
+      if (capEl && im) capEl.textContent = im.caption || '';
+      detailContent.querySelectorAll('.gallery-thumb').forEach((btn, i) => {
+        btn.classList.toggle('active', i === galleryIdx);
+      });
+    }
+
+    const galPrev = document.getElementById('galleryPrevBtn');
+    const galNext = document.getElementById('galleryNextBtn');
+    const galMain = document.getElementById('galleryMainBtn');
+    if (galPrev) galPrev.addEventListener('click', () => showGallerySlide(galleryIdx - 1));
+    if (galNext) galNext.addEventListener('click', () => showGallerySlide(galleryIdx + 1));
+    if (galMain) galMain.addEventListener('click', () => openLightbox(gallery, galleryIdx));
+    detailContent.querySelectorAll('[data-gal-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => showGallerySlide(Number(btn.dataset.galIdx)));
+    });
+
+    // Sight thumbnail fullscreen preview
+    const sightGalleryItems = sights.map((s) => ({ src: s.image, caption: `${s.title} — ${s.note}` }));
+    detailContent.querySelectorAll('[data-sight-preview]').forEach((btn) => {
+      btn.addEventListener('click', () => openLightbox(sightGalleryItems, Number(btn.dataset.sightPreview)));
+    });
+
+    // Interactive Choose-Places Checklist (persisted in localStorage)
+    function syncSightRow(idx) {
+      const s = sights[idx];
+      const row = detailContent.querySelector(`[data-sight-row="${idx}"]`);
+      const pickBtn = detailContent.querySelector(`[data-sight-pick="${idx}"]`);
+      const isChosen = chosenSet.has(s.title);
+      if (row) row.classList.toggle('chosen', isChosen);
+      if (pickBtn) {
+        pickBtn.classList.toggle('chosen', isChosen);
+        pickBtn.innerHTML = isChosen ? '&#10003; Chosen' : '+ Add to Plan';
+      }
+    }
+
+    detailContent.querySelectorAll('[data-sight-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.sightPick);
+        const s = sights[idx];
+        if (chosenSet.has(s.title)) chosenSet.delete(s.title);
+        else chosenSet.add(s.title);
+        chosenSightsMap[chosenKey] = [...chosenSet];
+        saveChosenSights();
+        syncSightRow(idx);
+        updateChosenBar();
+      });
+    });
+
+    const selectAllBtn = document.getElementById('selectAllSightsBtn');
+    const clearSightsBtn = document.getElementById('clearSightsBtn');
+    if (selectAllBtn) {
+      selectAllBtn.addEventListener('click', () => {
+        sights.forEach((s, i) => {
+          chosenSet.add(s.title);
+          syncSightRow(i);
+        });
+        chosenSightsMap[chosenKey] = [...chosenSet];
+        saveChosenSights();
+        updateChosenBar();
+      });
+    }
+    if (clearSightsBtn) {
+      clearSightsBtn.addEventListener('click', () => {
+        chosenSet.clear();
+        sights.forEach((_, i) => syncSightRow(i));
+        chosenSightsMap[chosenKey] = [];
+        saveChosenSights();
+        updateChosenBar();
+      });
+    }
+
     document.getElementById('routeFromHereBtn').addEventListener('click', () => {
       const other = st.places.find((p) => p.id !== place.id);
       routeFrom.value = place.id;

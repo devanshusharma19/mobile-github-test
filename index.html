@@ -381,6 +381,20 @@
     <!-- Dedicated Print-Ready PDF Report Container (visible only in @media print) -->
     <div id="printReport" class="print-report" aria-hidden="true"></div>
 
+    <!-- Fullscreen Photo Gallery Lightbox -->
+    <div id="photoLightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Destination photo preview">
+      <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Close photo preview">&times;</button>
+      <button type="button" class="lightbox-nav prev" id="lightboxPrevBtn" aria-label="Previous photo">&#8249;</button>
+      <div class="lightbox-frame">
+        <img id="lightboxImg" src="" alt="" />
+        <div class="lightbox-meta">
+          <span id="lightboxCaption"></span>
+          <span id="lightboxCounter"></span>
+        </div>
+      </div>
+      <button type="button" class="lightbox-nav next" id="lightboxNextBtn" aria-label="Next photo">&#8250;</button>
+    </div>
+
     <!-- Leaflet JS -->
     <script
       src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -397,6 +411,7 @@
     <script src="data/maharashtra.js"></script>
     <script src="data/states-index.js"></script>
     <script src="data/stays.js"></script>
+    <script src="data/sights-guide.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

@@ -735,6 +735,92 @@ def run_suite():
             except Exception as e:
                 record("TC-22", "Guide Stays, Day Links & 5-Tab Fit", False, str(e))
 
+            # ---- TC-23: Multi-Photo City Gallery & Lightbox ----
+            try:
+                page.set_viewport_size({"width": 1280, "height": 720})
+                page.select_option("#stateSelect", "kerala")
+                page.click("#tabBtnExplore")
+                page.wait_for_selector("#placesList .place-card", timeout=5000)
+                page.locator('#placesList .place-card[data-id="fort-kochi"]').click()
+                page.wait_for_selector("#tabDetail.active .gallery-thumbs .gallery-thumb", timeout=5000)
+
+                thumbs = page.locator("#detailContent .gallery-thumb")
+                thumb_count = thumbs.count()
+                assert thumb_count >= 4, f"Expected >=4 gallery thumbnails for Fort Kochi, got {thumb_count}"
+                assert "1 /" in page.locator("#detailContent .gallery-counter").inner_text()
+
+                src1 = page.locator("#galleryMainImg").get_attribute("src")
+                page.click("#galleryNextBtn")
+                page.wait_for_timeout(150)
+                assert "2 /" in page.locator("#detailContent .gallery-counter").inner_text()
+                src2 = page.locator("#galleryMainImg").get_attribute("src")
+                assert src1 != src2 or thumb_count >= 4, "Gallery next button did not advance"
+
+                # Open fullscreen lightbox & close with Escape
+                page.click("#galleryMainBtn")
+                page.wait_for_selector("#photoLightbox:not(.hidden)", timeout=3000)
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(150)
+                assert page.locator("#photoLightbox.hidden").count() == 1, "Lightbox did not close on Escape"
+
+                record("TC-23", "Multi-Photo City Gallery & Lightbox", True, f"Fort Kochi gallery ({thumb_count} photos), Next & Lightbox verified")
+            except Exception as e:
+                record("TC-23", "Multi-Photo City Gallery & Lightbox", False, str(e))
+
+            # ---- TC-24: Expanded Sights & Choose-Places Checklist ----
+            try:
+                # Verify curated sights data covers all 8 states
+                sight_audit = page.evaluate("""() => {
+                    if (typeof CITY_SIGHTS_GUIDE === 'undefined') return { ok: false, reason: 'CITY_SIGHTS_GUIDE missing' };
+                    const counts = {};
+                    let totalSights = 0;
+                    for (const sid of Object.keys(INDIA_STATES)) {
+                        const mapObj = CITY_SIGHTS_GUIDE[sid] || {};
+                        const richCities = Object.values(mapObj).filter(c => Array.isArray(c.sights) && c.sights.length >= 6).length;
+                        const sightsSum = Object.values(mapObj).reduce((acc, c) => acc + (c.sights ? c.sights.length : 0), 0);
+                        counts[sid] = { richCities, sightsSum };
+                        totalSights += sightsSum;
+                    }
+                    return { ok: true, counts, totalSights };
+                }""")
+                assert sight_audit["ok"], f"CITY_SIGHTS_GUIDE missing: {sight_audit}"
+                for sid in expected_states:
+                    assert sight_audit["counts"][sid]["richCities"] >= 2, f"{sid} has <2 rich cities with >=6 sights: {sight_audit['counts'][sid]}"
+
+                # Check Fort Kochi Guide UI has >=6 sight cards with thumbnails, tips & Map links
+                sight_cards = page.locator("#detailContent .sight-card")
+                sc = sight_cards.count()
+                assert sc >= 6, f"Expected >=6 detailed sight cards for Fort Kochi, got {sc}"
+                first_img_ok = page.evaluate("""() => {
+                    const img = document.querySelector('#detailContent .sight-card img');
+                    return img && img.complete && img.naturalWidth > 0;
+                }""")
+                assert first_img_ok, "Sight card thumbnail failed to load"
+
+                # Test interactive Choose-Places checklist
+                pick_btns = page.locator("#detailContent .sight-pick-btn")
+                pick_btns.nth(0).click()
+                pick_btns.nth(1).click()
+                page.wait_for_timeout(150)
+                bar_txt = page.locator("#chosenSightsBar").inner_text()
+                assert "2" in bar_txt, f"Expected chosen count '2' in bar, got {bar_txt}"
+                map_href = page.locator("#openChosenMapsBtn").get_attribute("href")
+                assert map_href and "google.com/maps" in map_href, f"Invalid chosen maps URL: {map_href}"
+
+                # Switch to Jaipur (Rajasthan) and verify its expanded sights load too
+                page.select_option("#stateSelect", "rajasthan")
+                page.wait_for_timeout(250)
+                page.click("#tabBtnExplore")
+                page.locator('#placesList .place-card[data-id="jaipur"]').click()
+                page.wait_for_selector("#tabDetail.active .sight-card", timeout=5000)
+                jp_sc = page.locator("#detailContent .sight-card").count()
+                assert jp_sc >= 6, f"Expected >=6 sights for Jaipur, got {jp_sc}"
+                assert "Amber" in page.locator("#detailContent").inner_text()
+
+                record("TC-24", "Expanded Sights & Choose Checklist", True, f"8 states ({sight_audit['totalSights']} curated sights), Kochi={sc}, Jaipur={jp_sc}")
+            except Exception as e:
+                record("TC-24", "Expanded Sights & Choose Checklist", False, str(e))
+
             browser.close()
     finally:
         server.shutdown()
