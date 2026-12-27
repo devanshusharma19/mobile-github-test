@@ -45,7 +45,7 @@ const INDIA_STATES = {
     atlasTitle: 'Rajasthan Atlas',
     subtitle: 'Forts · Thar Desert · Royal Food',
     description:
-      'Explore 8 iconic Rajasthan cities—Jaipur, Udaipur, Jodhpur, Jaisalmer, Pushkar, Mount Abu, Ranthambore & Bikaner—with road trips, RSRTC bus trails, and royal cuisine.',
+      'Explore 16 iconic Rajasthan destinations—from Jaipur, Udaipur, Jodhpur & Jaisalmer to Chittorgarh, Kumbhalgarh, Bundi & Bharatpur—with 8 road-trip and RSRTC bus itineraries.',
     transitName: 'RSRTC',
     foodHero: 'assets/food_rajasthan.jpg',
     foodHeroAlt: 'Traditional royal Rajasthani dal baati churma thali',
@@ -82,7 +82,7 @@ const INDIA_STATES = {
     atlasTitle: 'Goa Atlas',
     subtitle: 'Beaches · Heritage · Seafood',
     description:
-      'Explore 6 coastal & hinterland Goa escapes with road loops, KTC electric bus itineraries, verified seafood spots, and waterfall safaris.',
+      'Explore 14 coastal & hinterland Goa escapes—from Arambol, Anjuna & Old Goa to Divar, Dudhsagar, Agonda & Palolem—with 7 road and KTC bus itineraries.',
     transitName: 'KTC',
     foodHero: 'assets/food_goa.jpg',
     foodHeroAlt: 'Goan coastal seafood platter with fish curry and rice',
@@ -119,7 +119,7 @@ const INDIA_STATES = {
     atlasTitle: 'Himachal Atlas',
     subtitle: 'Peaks · Valleys · HRTC Bus',
     description:
-      'Explore 7 Himalayan destinations—Shimla, Manali, Kasol, Dharamshala, Dalhousie, Spiti & Bir—with road expeditions, HRTC Volvo trails, and mountain café stops.',
+      'Explore 15 Himalayan destinations—Shimla, Manali, Kasol, Tirthan, Chitkul, Spiti, Bir, Dharamshala, Dalhousie & Chamba—with 8 road and HRTC bus itineraries.',
     transitName: 'HRTC',
     foodHero: 'assets/state_himachal.jpg',
     foodHeroAlt: 'Snow-capped Himalayan peaks and cedar forests in Himachal Pradesh',
@@ -156,7 +156,7 @@ const INDIA_STATES = {
     atlasTitle: 'Tamil Nadu Atlas',
     subtitle: 'Temples · Coast · Nilgiri Hills',
     description:
-      'Explore 7 iconic Tamil Nadu places—Chennai, Mahabalipuram, Puducherry, Thanjavur, Madurai, Ooty & Kanyakumari—with ECR road trips and TNSTC bus trails.',
+      'Explore 16 iconic Tamil Nadu destinations—from Chennai, Kanchipuram, Puducherry & Chettinad to Madurai, Rameshwaram, Kodaikanal, Ooty & Coonoor—with 8 road and TNSTC bus itineraries.',
     transitName: 'TNSTC',
     foodHero: 'assets/food_south.jpg',
     foodHeroAlt: 'Crispy South Indian masala dosa, idli, chutneys and filter coffee',
@@ -193,7 +193,7 @@ const INDIA_STATES = {
     atlasTitle: 'Uttarakhand Atlas',
     subtitle: 'Ganga · Lakes · Tigers & Peaks',
     description:
-      'Explore 7 Uttarakhand escapes—Rishikesh, Haridwar, Mussoorie, Nainital, Jim Corbett, Valley of Flowers & Auli—with highway drives and UTC mountain bus loops.',
+      'Explore 15 Uttarakhand escapes—Dehradun, Mussoorie, Rishikesh, Haridwar, Chopta, Auli, Valley of Flowers, Corbett, Nainital, Mukteshwar & Almora—with 8 road and UTC bus itineraries.',
     transitName: 'UTC',
     foodHero: 'assets/state_uttarakhand.jpg',
     foodHeroAlt: 'Sacred emerald Ganga River winding through Uttarakhand hills',
@@ -230,7 +230,7 @@ const INDIA_STATES = {
     atlasTitle: 'Karnataka Atlas',
     subtitle: 'Palaces · Coffee · Ruins & Sea',
     description:
-      'Explore 7 Karnataka gems—Bengaluru, Mysuru, Coorg, Hampi, Chikmagalur, Gokarna & Kabini—with road trips, KSRTC Airavat buses, and legendary dosa halls.',
+      'Explore 16 Karnataka gems—Bengaluru, Mysuru, Kabini, Bandipur, Coorg, Chikmagalur, Belur, Hampi, Badami, Dandeli, Gokarna, Jog Falls & Udupi—with 8 road and KSRTC bus itineraries.',
     transitName: 'KSRTC',
     foodHero: 'assets/food_south.jpg',
     foodHeroAlt: 'Traditional Karnataka masala dosa and aromatic filter coffee',
@@ -267,7 +267,7 @@ const INDIA_STATES = {
     atlasTitle: 'Maharashtra Atlas',
     subtitle: 'Coast · Sahyadris · Caves & Wine',
     description:
-      'Explore 7 Maharashtra destinations—Mumbai, Lonavala, Mahabaleshwar, Ajanta & Ellora, Alibaug, Nashik & Pune—with expressway drives and MSRTC Shivneri buses.',
+      'Explore 16 Maharashtra destinations—Mumbai, Alibaug, Lonavala, Matheran, Pune, Mahabaleshwar, Kolhapur, Tarkarli, Nashik, Shirdi, Ajanta-Ellora & Tadoba—with 8 road and MSRTC bus itineraries.',
     transitName: 'MSRTC',
     foodHero: 'assets/mumbai_marine.jpg',
     foodHeroAlt: 'Golden twilight view along Mumbai Marine Drive and Arabian Sea',

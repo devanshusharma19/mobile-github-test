@@ -503,6 +503,14 @@ def run_suite():
                         const s = INDIA_STATES[id];
                         const hasRoad = s.itineraries.some(it => it.travelMode === 'road');
                         const hasBus = s.itineraries.some(it => it.travelMode === 'bus');
+                        const tiers = new Set(s.itineraries.map(it => it.tier));
+                        let totalSpots = 0;
+                        let ratedSpots = 0;
+                        for (const p of s.places) {
+                            const spots = p.foodSpots || [];
+                            totalSpots += spots.length;
+                            ratedSpots += spots.filter(sp => typeof sp.rating === 'number' && sp.rating > 0).length;
+                        }
                         let dayCount = 0;
                         for (const it of s.itineraries) {
                             for (const d of it.days) {
@@ -513,22 +521,27 @@ def run_suite():
                                 }
                             }
                         }
-                        summary[id] = { places: s.places.length, trips: s.itineraries.length, days: dayCount, hasRoad, hasBus };
+                        summary[id] = { places: s.places.length, trips: s.itineraries.length, days: dayCount, hasRoad, hasBus, tiers: tiers.size, totalSpots, ratedSpots };
                     }
                     return { summary, missingFood };
                 }""")
                 assert not depth["missingFood"], f"Missing Veg/Non-Veg food stops: {depth['missingFood']}"
                 total_places = 0
                 total_trips = 0
+                total_spots = 0
                 for st in expected_states:
                     info = depth["summary"][st]
-                    assert info["places"] >= 6, f"{st} has only {info['places']} places"
-                    assert info["trips"] >= 3, f"{st} has only {info['trips']} itineraries"
+                    assert info["places"] >= 14, f"{st} has only {info['places']} places (expected >=14)"
+                    assert info["trips"] >= 7, f"{st} has only {info['trips']} itineraries (expected >=7)"
                     assert info["hasRoad"] and info["hasBus"], f"{st} missing road or bus itinerary"
+                    assert info["tiers"] >= 2, f"{st} has only {info['tiers']} duration tier(s)"
+                    assert info["totalSpots"] >= 18, f"{st} has only {info['totalSpots']} food spots (expected >=18)"
+                    assert info["ratedSpots"] >= 4, f"{st} has only {info['ratedSpots']} Google-rated food spots (expected >=4)"
                     total_places += info["places"]
                     total_trips += info["trips"]
+                    total_spots += info["totalSpots"]
 
-                record("TC-17", "Multi-State Registry & Data Depth", True, f"8 states, {total_places} places, {total_trips} itineraries")
+                record("TC-17", "Multi-State Registry & Data Depth", True, f"8 states, {total_places} places, {total_trips} itineraries, {total_spots} food spots")
             except Exception as e:
                 record("TC-17", "Multi-State Registry & Data Depth", False, str(e))
 
@@ -573,9 +586,10 @@ def run_suite():
             try:
                 page.select_option("#stateSelect", "rajasthan")
                 page.wait_for_timeout(350)
-                assert page.locator("#placesList .place-card").count() == 8
-                assert "Jaipur" in page.locator("#placesList").inner_text()
-                assert "Alleppey" not in page.locator("#placesList").inner_text()
+                assert page.locator("#placesList .place-card").count() == 16
+                rj_txt = page.locator("#placesList").inner_text()
+                assert "Jaipur" in rj_txt and "Chittorgarh" in rj_txt and "Bundi" in rj_txt
+                assert "Alleppey" not in rj_txt
 
                 page.click("#tabBtnRoutes")
                 page.wait_for_selector("#itinerariesList .itinerary-card", timeout=5000)
@@ -593,7 +607,7 @@ def run_suite():
                 assert page.locator("#routeBanner.hidden").count() == 1, "Active route should clear on state switch"
                 assert page.locator("#placesList .place-card").count() == 16
 
-                record("TC-19", "Cross-State Isolation & PDF", True, "Rajasthan routes/PDF isolated & Kerala restored")
+                record("TC-19", "Cross-State Isolation & PDF", True, "Rajasthan (16 places) routes/PDF isolated & Kerala restored")
             except Exception as e:
                 record("TC-19", "Cross-State Isolation & PDF", False, str(e))
 
