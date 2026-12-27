@@ -178,6 +178,17 @@
               type="button"
               role="tab"
               aria-selected="false"
+              aria-controls="tabStays"
+              id="tabBtnStays"
+              class="tab-btn"
+              data-tab="stays"
+            >
+              <span>Stays</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
               aria-controls="tabDetail"
               id="tabBtnDetail"
               class="tab-btn"
@@ -282,6 +293,36 @@
               <div id="foodList" class="food-list" aria-live="polite"></div>
             </section>
 
+            <!-- BEST STAYS TAB -->
+            <section id="tabStays" class="tab-pane" role="tabpanel" aria-labelledby="tabBtnStays">
+              <div class="food-hero stay-hero">
+                <img id="stayHeroImg" src="assets/backwaters.jpg" alt="Scenic resort stay" />
+                <div class="food-hero-overlay">
+                  <span class="detail-meta-pill">Where to Stay</span>
+                  <h2 id="stayHeroTitle">Best Stays Across Kerala</h2>
+                  <p id="stayHeroSub">Heritage harbor hotels, misty tea resorts, beach villas &amp; hostels</p>
+                </div>
+              </div>
+
+              <div class="rating-note">
+                Ratings reflect <strong>Google Maps &amp; Hotels snapshots</strong> for verified properties. Tap <strong>Hotels &#8599;</strong> for live prices, availability &amp; latest guest reviews.
+              </div>
+
+              <div class="chip-row" id="stayTierChips" aria-label="Filter stays by budget tier">
+                <button type="button" class="chip active" data-stay-tier="all">All Tiers</button>
+                <button type="button" class="chip" data-stay-tier="budget">Budget</button>
+                <button type="button" class="chip" data-stay-tier="mid">Mid-Range</button>
+                <button type="button" class="chip" data-stay-tier="luxury">Luxury</button>
+              </div>
+
+              <div class="food-filter-row">
+                <label for="stayPlaceFilter" class="sr-only">Filter stays by location</label>
+                <select id="stayPlaceFilter"></select>
+              </div>
+
+              <div id="staysList" class="stays-list" aria-live="polite"></div>
+            </section>
+
             <!-- PLACE DETAIL / GUIDE TAB -->
             <section id="tabDetail" class="tab-pane" role="tabpanel" aria-labelledby="tabBtnDetail">
               <div id="detailContent"></div>
@@ -355,6 +396,7 @@
     <script src="data/karnataka.js"></script>
     <script src="data/maharashtra.js"></script>
     <script src="data/states-index.js"></script>
+    <script src="data/stays.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

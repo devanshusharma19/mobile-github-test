@@ -629,6 +629,112 @@ def run_suite():
             except Exception as e:
                 record("TC-20", "Multi-State Responsive Header Fit", False, str(e))
 
+            # ---- TC-21: Stays Tab, Tier Filters & Cross-State Coverage ----
+            try:
+                page.set_viewport_size({"width": 1280, "height": 720})
+                page.select_option("#stateSelect", "kerala")
+                page.wait_for_timeout(250)
+
+                # Verify all 8 states have curated stay data & >=4 verified Google-rated stays
+                stay_audit = page.evaluate("""() => {
+                    if (typeof STATE_STAY_GUIDE === 'undefined') return { ok: false, reason: 'STATE_STAY_GUIDE missing' };
+                    const summary = {};
+                    const missing = [];
+                    for (const id of Object.keys(INDIA_STATES)) {
+                        const sg = STATE_STAY_GUIDE[id];
+                        if (!sg || !sg.places) { missing.push(id); continue; }
+                        let rated = 0;
+                        let named = 0;
+                        const tiers = new Set();
+                        for (const list of Object.values(sg.places)) {
+                            for (const st of list) {
+                                named++;
+                                if (st.tier) tiers.add(st.tier);
+                                if (typeof st.rating === 'number' && st.rating > 0) rated++;
+                            }
+                        }
+                        summary[id] = { named, rated, tiers: [...tiers].sort() };
+                    }
+                    return { ok: missing.length === 0, missing, summary };
+                }""")
+                assert stay_audit["ok"], f"Stay guide missing states: {stay_audit}"
+                total_rated_stays = 0
+                for sid in expected_states:
+                    info = stay_audit["summary"][sid]
+                    assert info["rated"] >= 4, f"{sid} has only {info['rated']} verified rated stays (expected >=4)"
+                    total_rated_stays += info["rated"]
+
+                page.click("#tabBtnStays")
+                page.wait_for_selector("#tabStays.active #staysList .stay-card", timeout=5000)
+                all_count = page.locator("#staysList .stay-card").count()
+                assert all_count >= 10, f"Expected >=10 Kerala stay cards, got {all_count}"
+
+                # Tier filter narrows list accurately
+                page.click('#stayTierChips button[data-stay-tier="luxury"]')
+                page.wait_for_timeout(150)
+                lux_count = page.locator("#staysList .stay-card").count()
+                assert 0 < lux_count < all_count, f"Luxury filter unexpected: {lux_count} of {all_count}"
+
+                page.click('#stayTierChips button[data-stay-tier="all"]')
+                page.wait_for_timeout(150)
+
+                # Filter by destination & check Locate + Google Maps link
+                page.select_option("#stayPlaceFilter", "munnar")
+                page.wait_for_timeout(150)
+                munnar_cards = page.locator("#staysList .stay-card")
+                assert munnar_cards.count() >= 3, f"Expected >=3 Munnar stay cards, got {munnar_cards.count()}"
+                href = munnar_cards.first.locator('a.mini-link-btn.gmap').get_attribute("href")
+                assert href and "google.com/maps" in href, f"Missing Google Maps stay link: {href}"
+
+                munnar_cards.first.locator('button:has-text("Locate")').click()
+                page.wait_for_selector("#tabDetail.active", timeout=5000)
+                assert "Munnar" in page.locator("#detailContent h2").inner_text()
+
+                record("TC-21", "Stays Tab & Tier Filters", True, f"8 states ({total_rated_stays} rated stays), Kerala={all_count}, Luxury={lux_count}")
+            except Exception as e:
+                record("TC-21", "Stays Tab & Tier Filters", False, str(e))
+
+            # ---- TC-22: Guide Stay Section, Trip Stay Links & 5-Tab Fit ----
+            try:
+                # Guide tab should show "Where to Stay" section with Google Maps link
+                detail_txt = page.locator("#detailContent").inner_text()
+                assert "Where to Stay" in detail_txt, "Guide tab missing Where to Stay section"
+                assert page.locator("#detailContent .stay-card").count() >= 1, "Guide tab has no stay cards"
+
+                # Itinerary day cards should include Best Stays link & PDF should include stay info
+                page.click("#tabBtnRoutes")
+                page.wait_for_selector("#itinerariesList .itinerary-card", timeout=5000)
+                page.locator("#itinerariesList .itinerary-card").first.click()
+                page.wait_for_selector(".day-stay-line a:has-text('Stays')", timeout=5000)
+                stay_href = page.locator(".day-stay-line a:has-text('Stays')").first.get_attribute("href")
+                assert stay_href and "google.com/maps" in stay_href, f"Invalid day stay link: {stay_href}"
+
+                page.click("#exportPdfBtn")
+                page.wait_for_timeout(200)
+                assert "Stay:" in page.locator("#printReport").inner_text()
+
+                # Verify single-row 5-tab bar across Laptop, Tablet & Mobile
+                for label, vp in [("Laptop", {"width": 1280, "height": 720}), ("Tablet", {"width": 768, "height": 1024}), ("Mobile", {"width": 390, "height": 844})]:
+                    page.set_viewport_size(vp)
+                    page.wait_for_timeout(220)
+                    tab_check = page.evaluate("""() => {
+                        const bar = document.querySelector('.panel-tabs').getBoundingClientRect();
+                        const btns = [...document.querySelectorAll('.panel-tabs .tab-btn')].map(b => b.getBoundingClientRect());
+                        const tops = btns.map(r => Math.round(r.top));
+                        const sameRow = Math.max(...tops) - Math.min(...tops) <= 4;
+                        const inside = btns.every(r => r.right <= bar.right + 2 && r.left >= bar.left - 2);
+                        const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+                        return { count: btns.length, sameRow, inside, overflow };
+                    }""")
+                    assert tab_check["count"] == 5, f"{label}: expected 5 tabs, got {tab_check['count']}"
+                    assert tab_check["sameRow"], f"{label}: tabs wrapped to multiple rows"
+                    assert tab_check["inside"], f"{label}: tabs clipped outside tab bar"
+                    assert not tab_check["overflow"], f"{label}: horizontal overflow with 5 tabs"
+
+                record("TC-22", "Guide Stays, Day Links & 5-Tab Fit", True, "Guide stays, day Stays ↗ links & single-row 5 tabs verified")
+            except Exception as e:
+                record("TC-22", "Guide Stays, Day Links & 5-Tab Fit", False, str(e))
+
             browser.close()
     finally:
         server.shutdown()

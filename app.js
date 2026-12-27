@@ -26,6 +26,8 @@
     tierFilter: 'all',
     modeFilter: 'all', // 'all' | 'road' | 'bus'
     foodPlaceFilter: 'all',
+    stayTierFilter: 'all',
+    stayPlaceFilter: 'all',
     activeItineraryId: null,
     activeDayIndex: -1,
     customRouteStops: [],
@@ -126,6 +128,12 @@
   const activeItineraryBox = document.getElementById('activeItineraryBox');
   const foodPlaceFilter = document.getElementById('foodPlaceFilter');
   const foodList = document.getElementById('foodList');
+  const stayHeroImg = document.getElementById('stayHeroImg');
+  const stayHeroTitle = document.getElementById('stayHeroTitle');
+  const stayHeroSub = document.getElementById('stayHeroSub');
+  const stayTierChips = document.getElementById('stayTierChips');
+  const stayPlaceFilter = document.getElementById('stayPlaceFilter');
+  const staysList = document.getElementById('staysList');
   const detailContent = document.getElementById('detailContent');
   const routeFrom = document.getElementById('routeFrom');
   const routeTo = document.getElementById('routeTo');
@@ -494,6 +502,7 @@
                      </div>`
                   : ''
               }
+              <div class="pr-stay-tip"><strong>Stay Search:</strong> ${escapeHtml(d.stay)}, ${escapeHtml(st.name)} (check live prices &amp; reviews on Google Maps)</div>
             </div>
           `;
         })
@@ -771,12 +780,140 @@
     });
   }
 
+  // ---- Stays Tab & Destination Stay Helper ----
+  function getStayGuideForState(stateId) {
+    return typeof STATE_STAY_GUIDE !== 'undefined' ? STATE_STAY_GUIDE[stateId] || null : null;
+  }
+
+  function getStayAreaForPlace(stateId, place) {
+    const sg = getStayGuideForState(stateId);
+    return sg?.defaultAreas?.[place.id] || `Central ${place.shortName} & scenic approach roads`;
+  }
+
+  function getStaysForPlace(stateId, place, { includeFallback = true } = {}) {
+    const sg = getStayGuideForState(stateId);
+    const curated = sg?.places?.[place.id] || [];
+    if (curated.length > 0 || !includeFallback) return curated;
+    const stName = INDIA_STATES[stateId]?.name || '';
+    const area = getStayAreaForPlace(stateId, place);
+    return [
+      {
+        name: `Budget Hotels & Hostels in ${place.shortName}`,
+        tier: 'budget',
+        area,
+        rating: null,
+        reviews: null,
+        note: 'Compare clean guesthouses, homestays & social hostels near key sights.',
+        query: `best budget hotels hostels ${place.name} ${stName} India`,
+      },
+      {
+        name: `Top Mid-Range & Boutique Stays`,
+        tier: 'mid',
+        area,
+        rating: null,
+        reviews: null,
+        note: 'Browse highly rated family hotels, boutique stays & estate cottages.',
+        query: `best boutique mid range hotels ${place.name} ${stName} India`,
+      },
+      {
+        name: `Best Luxury & Heritage Resorts`,
+        tier: 'luxury',
+        area,
+        rating: null,
+        reviews: null,
+        note: 'Explore standout 5-star retreats, heritage palaces & scenic resorts.',
+        query: `best luxury resorts hotels ${place.name} ${stName} India`,
+      },
+    ];
+  }
+
+  function renderStayCardHtml(place, stay, showPlaceLabel = true) {
+    const tierMeta = (typeof STAY_TIERS !== 'undefined' && STAY_TIERS[stay.tier]) || { short: stay.tier || 'Stay' };
+    const gmapsUrl = buildGmapsSearchUrl(stay.query);
+    const badgeHtml = stay.rating
+      ? `<div>
+           <span class="rating-badge">&#9733; ${stay.rating.toFixed(1)}</span>
+           <div class="rating-sub">${escapeHtml(stay.reviews)} reviews</div>
+         </div>`
+      : `<div><span class="rating-badge live-only">Live Prices</span></div>`;
+
+    return `
+      <div class="stay-card">
+        <div class="stay-card-top">
+          <div>
+            <div class="stay-meta-row">
+              <span class="stay-tier-pill ${escapeHtml(stay.tier)}">${escapeHtml(tierMeta.short)}</span>
+              ${showPlaceLabel ? `<span class="food-place-tag">${escapeHtml(place.shortName)} &middot; ${escapeHtml(place.district)}</span>` : ''}
+            </div>
+            <h4>${escapeHtml(stay.name)}</h4>
+          </div>
+          ${badgeHtml}
+        </div>
+        <div class="stay-area-tag">&#128205; Best Area: ${escapeHtml(stay.area)}</div>
+        <p class="stay-note">${escapeHtml(stay.note)}</p>
+        <div class="stay-actions">
+          <span class="food-vibe">${stay.rating ? 'Verified Google snapshot' : 'Check current rates &amp; rooms'}</span>
+          <div class="food-links">
+            ${showPlaceLabel ? `<button type="button" class="mini-link-btn" data-stay-locate="${place.id}">Locate</button>` : ''}
+            <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="mini-link-btn gmap">Hotels &#8599;</a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStaysTab() {
+    if (!staysList) return;
+    const st = getCurrentState();
+    const selectedPlace = state.stayPlaceFilter;
+    const selectedTier = state.stayTierFilter;
+    const rows = [];
+
+    if (selectedPlace === 'all') {
+      st.places.forEach((place) => {
+        // Show verified named stays across the whole state first (keeps overview clean & scannable)
+        getStaysForPlace(st.id, place, { includeFallback: false }).forEach((stay) => {
+          if (selectedTier === 'all' || stay.tier === selectedTier) {
+            rows.push({ place, stay });
+          }
+        });
+      });
+      rows.sort((a, b) => (b.stay.rating || 0) - (a.stay.rating || 0));
+    } else {
+      const place = placesById[selectedPlace];
+      if (place) {
+        getStaysForPlace(st.id, place, { includeFallback: true }).forEach((stay) => {
+          if (selectedTier === 'all' || stay.tier === selectedTier) {
+            rows.push({ place, stay });
+          }
+        });
+      }
+    }
+
+    if (rows.length === 0) {
+      staysList.innerHTML = `<div class="empty-state">No stays match that filter. Pick a specific destination or switch to <strong>All Tiers</strong>.</div>`;
+      return;
+    }
+
+    const areaBanner =
+      selectedPlace !== 'all' && placesById[selectedPlace]
+        ? `<div class="stay-area-box"><strong>Best Area in ${escapeHtml(placesById[selectedPlace].shortName)}:</strong> ${escapeHtml(getStayAreaForPlace(st.id, placesById[selectedPlace]))}</div>`
+        : '';
+
+    staysList.innerHTML = areaBanner + rows.map(({ place, stay }) => renderStayCardHtml(place, stay, true)).join('');
+    staysList.querySelectorAll('[data-stay-locate]').forEach((btn) => {
+      btn.addEventListener('click', () => selectPlace(btn.dataset.stayLocate, { openTab: true, pan: true }));
+    });
+  }
+
   // ---- Detail Guide ----
   function renderDetail(place) {
     if (!place) return;
     const st = getCurrentState();
     const meta = CATEGORY_META[place.category] || { color: '#1b5e4a', label: place.category };
     const fs = st.foodStops[place.id];
+    const stayArea = getStayAreaForPlace(st.id, place);
+    const placeStays = getStaysForPlace(st.id, place, { includeFallback: true });
 
     detailContent.innerHTML = `
       <button type="button" class="back-link" id="backToExploreBtn">&#8592; Back to all places</button>
@@ -822,6 +959,14 @@
       <div class="detail-section">
         <h3>About ${escapeHtml(place.name)}</h3>
         <p class="detail-about">${escapeHtml(place.about)}</p>
+      </div>
+
+      <div class="detail-section">
+        <h3>Where to Stay</h3>
+        <div class="stay-area-box"><strong>Best Area:</strong> ${escapeHtml(stayArea)}</div>
+        <div class="stays-list">
+          ${placeStays.map((stay) => renderStayCardHtml(place, stay, false)).join('')}
+        </div>
       </div>
 
       <div class="detail-section">
@@ -1044,13 +1189,22 @@
                 }
                 <div class="day-stay-line">
                   <span>&#127976; Stay: <strong>${escapeHtml(d.stay)}</strong></span>
-                  <a
-                    href="${buildGmapsRouteUrl(stops)}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="mini-link-btn"
-                    data-stop-prop="true"
-                  >Day Route &#8599;</a>
+                  <span class="day-stay-actions">
+                    <a
+                      href="${buildGmapsSearchUrl(`best hotels stays ${d.stay} ${st.name} India`)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="mini-link-btn gmap"
+                      data-stop-prop="true"
+                    >Stays &#8599;</a>
+                    <a
+                      href="${buildGmapsRouteUrl(stops)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="mini-link-btn"
+                      data-stop-prop="true"
+                    >Day Route &#8599;</a>
+                  </span>
                 </div>
               </div>
             `;
@@ -1418,6 +1572,12 @@
     foodPlaceFilter.innerHTML =
       `<option value="all">All ${escapeHtml(st.shortName)} — Top Rated First</option>` +
       st.places.map((p) => `<option value="${p.id}">${p.shortName} (${p.district})</option>`).join('');
+
+    if (stayPlaceFilter) {
+      stayPlaceFilter.innerHTML =
+        `<option value="all">All ${escapeHtml(st.shortName)} — Verified Top Rated</option>` +
+        st.places.map((p) => `<option value="${p.id}">${p.shortName} (${p.district})</option>`).join('');
+    }
   }
 
   function fitAllState() {
@@ -1437,7 +1597,7 @@
     if (metaThemeColor && st.theme.metaThemeColor) {
       metaThemeColor.setAttribute('content', st.theme.metaThemeColor);
     }
-    document.title = `${st.name} Travel Atlas — Incredible India Road Trips, Bus Itineraries & Food Guide`;
+    document.title = `${st.name} Travel Atlas — Incredible India Road Trips, Bus Itineraries, Food & Stays`;
     if (brandTitle) brandTitle.textContent = st.atlasTitle;
     if (brandSubtitle) brandSubtitle.textContent = st.subtitle;
     if (foodHeroImg) {
@@ -1446,6 +1606,17 @@
     }
     if (foodHeroTitle) foodHeroTitle.textContent = st.foodHeroTitle;
     if (foodHeroSub) foodHeroSub.textContent = st.foodHeroSub;
+
+    const sg = getStayGuideForState(st.id);
+    if (sg) {
+      if (stayHeroImg) {
+        stayHeroImg.src = sg.heroImg;
+        stayHeroImg.alt = `Scenic stay in ${st.name}`;
+      }
+      if (stayHeroTitle) stayHeroTitle.textContent = sg.heroTitle;
+      if (stayHeroSub) stayHeroSub.textContent = sg.heroSub;
+    }
+
     if (searchInput) searchInput.placeholder = st.searchPlaceholder;
     if (stateSelect) stateSelect.value = st.id;
   }
@@ -1469,6 +1640,8 @@
     state.tierFilter = 'all';
     state.modeFilter = 'all';
     state.foodPlaceFilter = 'all';
+    state.stayTierFilter = 'all';
+    state.stayPlaceFilter = 'all';
     state.selectedId = null;
 
     searchInput.value = '';
@@ -1477,6 +1650,9 @@
     dayNavControls.classList.add('hidden');
     modeChips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.mode === 'all'));
     durationChips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.tier === 'all'));
+    if (stayTierChips) {
+      stayTierChips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.stayTier === 'all'));
+    }
 
     applyStateTheme(st);
     renderStateBoundary(st);
@@ -1485,6 +1661,7 @@
     renderLegend();
     renderItinerariesList();
     renderFoodTab();
+    renderStaysTab();
     renderDetail(placesById[st.defaultPlaceId] || st.places[0]);
     renderPlaces();
 
@@ -1551,6 +1728,24 @@
     state.foodPlaceFilter = e.target.value;
     renderFoodTab();
   });
+
+  if (stayTierChips) {
+    stayTierChips.querySelectorAll('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        state.stayTierFilter = chip.dataset.stayTier;
+        stayTierChips.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        renderStaysTab();
+      });
+    });
+  }
+
+  if (stayPlaceFilter) {
+    stayPlaceFilter.addEventListener('change', (e) => {
+      state.stayPlaceFilter = e.target.value;
+      renderStaysTab();
+    });
+  }
 
   searchInput.addEventListener('input', (e) => {
     state.search = e.target.value;

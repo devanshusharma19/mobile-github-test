@@ -28,6 +28,8 @@
 | **TC-18** | Dynamic State Theme & Branding | Switching states updates CSS custom properties (`--emerald-900`), `<meta name="theme-color">`, `document.title`, header `<h1>` (`Rajasthan Atlas`, `Goa Atlas`, etc.), subtitle, URL hash (`#rajasthan`), and Food hero image | Laptop |
 | **TC-19** | Cross-State Isolation & PDF | Switching states resets active route/search/filters, repopulates Explore cards (Rajasthan = 16 places incl. Jaipur, Chittorgarh & Bundi), Trip cards, Food tab spots, Custom Route dropdowns, plots route inside the new state, and exports a state-accurate PDF report | Laptop |
 | **TC-20** | Multi-State Responsive Header | State selector fits cleanly inside `#topBar` without horizontal overflow or overlapping `Hide Map` / `Full Map` / `Map` buttons across Laptop (`1280×720`), Tablet (`768×1024`), and Mobile (`390×844`) | Laptop, Tablet, Mobile |
+| **TC-21** | Stays Tab & Tier Filters | `Stays` tab loads state-themed hero, verified Google-rated stays across **all 8 states** (>= 4 verified rated stays per state), `Budget` / `Mid-Range` / `Luxury` tier filter chips narrow results, `#stayPlaceFilter` filters by destination, `Locate` opens Guide tab, and every card has `Hotels ↗` Google Maps link | Laptop + Data |
+| **TC-22** | Guide Stays, Trip Stay Links & 5-Tab Fit | Every Destination Guide renders a **"Where to Stay"** section with best area & Google Maps links; every Itinerary Day card includes a `Stays ↗` link; Export PDF includes stay details; single-row 5-tab bar (`Explore`, `Trips`, `Food`, `Stays`, `Guide`) fits cleanly with zero horizontal overflow on Laptop, Tablet, and Mobile | Laptop, Tablet, Mobile |
 
 ## How to Run Locally
 
@@ -35,4 +37,4 @@
 python3 tests/test_e2e.py
 ```
 
-The script automatically starts a local static server on an available port, runs all 20 end-to-end checks in headless Chromium, prints a PASS/FAIL summary for each test case, and exits with code `0` only if every single test passes.
+The script automatically starts a local static server on an available port, runs all 22 end-to-end checks in headless Chromium, prints a PASS/FAIL summary for each test case, and exits with code `0` only if every single test passes.

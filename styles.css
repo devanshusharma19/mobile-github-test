@@ -226,7 +226,7 @@ a {
 /* 4-Tab Bar */
 .panel-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 8px 10px 0;
   gap: 2px;
   border-bottom: 1px solid var(--border);
@@ -2425,6 +2425,170 @@ a {
   background: var(--emerald-100);
   color: var(--emerald-900);
   border-color: var(--emerald-100);
+}
+
+/* =====================================================
+   Stays Tab, Stay Cards, Tier Badges & 5-Tab Mobile Fit
+   ===================================================== */
+
+.stays-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-shell.map-hidden .stays-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+#stayPlaceFilter {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--ivory);
+  color: var(--ink-900);
+  font-size: 0.82rem;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+.stay-area-box {
+  background: var(--emerald-50);
+  border: 1px solid var(--emerald-100);
+  border-left: 3px solid var(--emerald-800);
+  border-radius: 11px;
+  padding: 8px 11px;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--emerald-950);
+  margin-bottom: 10px;
+}
+
+.stay-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.stay-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stay-card h4 {
+  font-family: var(--font-serif);
+  font-size: 0.97rem;
+  color: var(--emerald-950);
+  margin-top: 3px;
+  line-height: 1.22;
+}
+
+.stay-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.stay-tier-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 99px;
+  color: #fff;
+  background: var(--tier-color, var(--emerald-800));
+}
+
+.stay-tier-pill.budget {
+  --tier-color: #1d6f42;
+}
+
+.stay-tier-pill.mid {
+  --tier-color: #1e5f8f;
+}
+
+.stay-tier-pill.luxury {
+  --tier-color: #9f6d24;
+}
+
+.stay-area-tag {
+  font-size: 0.69rem;
+  color: var(--ink-600);
+  font-weight: 600;
+  margin: 5px 0 4px;
+}
+
+.stay-note {
+  font-size: 0.74rem;
+  color: var(--ink-600);
+  line-height: 1.4;
+}
+
+.stay-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--surface-muted);
+  flex-wrap: wrap;
+}
+
+.day-stay-actions {
+  display: inline-flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* Ensure 5 tabs sit neatly on one row on compact mobile screens (390px) */
+.panel-tabs {
+  gap: 0;
+}
+
+.panel-tabs .tab-btn {
+  padding-left: 4px;
+  padding-right: 4px;
+  white-space: nowrap;
+  gap: 3px;
+}
+
+@media (max-width: 440px) {
+  .panel-tabs .tab-btn {
+    font-size: 0.71rem;
+    padding: 10px 2px 9px;
+  }
+
+  .panel-tabs .tab-count {
+    font-size: 0.58rem;
+    padding: 1px 4px;
+  }
+
+  .day-stay-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
+
+@media print {
+  .pr-stay-tip {
+    font-size: 10.5px;
+    color: #36453f;
+    margin-top: 4px;
+  }
 }
 
 
